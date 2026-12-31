@@ -14,32 +14,32 @@ export default function TopBar({
 
   return (
     <header
-      className="sticky top-0 z-40 h-14 border-b transition-colors duration-200"
+      className="sticky top-0 z-40 h-14 border-b transition-colors duration-300"
       style={{
-        background: isDark ? "rgba(9, 9, 11, 0.88)" : "rgba(255, 255, 255, 0.94)",
-        borderColor: isDark ? "#27272a" : "#e5e7eb",
-        backdropFilter: "blur(10px)",
-        WebkitBackdropFilter: "blur(10px)",
+        background: isDark ? "rgba(6, 9, 19, 0.72)" : "rgba(255, 255, 255, 0.88)",
+        borderColor: isDark ? "rgba(148, 163, 184, 0.14)" : "#e5e7eb",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
       }}
     >
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-5">
+      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-4 px-5">
         <div className="flex items-center gap-6">
           <button
             type="button"
             onClick={onGoHome}
-            className="flex cursor-pointer items-center gap-2 text-[14.5px] font-semibold tracking-tight"
-            style={{ color: isDark ? "#fafafa" : "#09090b" }}
+            className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold tracking-tight transition-colors"
+            style={{ color: isDark ? "#f8fafc" : "#111827" }}
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" aria-hidden="true">
               <circle
                 cx="12"
                 cy="12"
                 r="9"
-                stroke={isDark ? "#a1a1aa" : "currentColor"}
-                strokeOpacity={isDark ? "0.5" : "0.3"}
+                stroke={isDark ? "#60a5fa" : "currentColor"}
+                strokeOpacity={isDark ? "0.65" : "0.28"}
                 strokeWidth="1.75"
               />
-              <circle cx="12" cy="12" r="3" fill={isDark ? "#fafafa" : "currentColor"} />
+              <circle cx="12" cy="12" r="3.2" fill={isDark ? "#f8fafc" : "currentColor"} />
             </svg>
             <span>BlastRadius</span>
           </button>
@@ -57,7 +57,7 @@ export default function TopBar({
                     type="button"
                     onClick={() => setView(item.id)}
                     className="cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors"
-                    style={{ color: active ? "#09090b" : "#71717a", background: active ? "#f4f4f5" : "transparent" }}
+                    style={{ color: active ? "#111827" : "#6b7280", background: active ? "#f3f4f6" : "transparent" }}
                   >
                     {item.label}
                   </button>
@@ -78,13 +78,13 @@ export default function TopBar({
             <div
               className="inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[12.5px]"
               style={{
-                borderColor: isDark ? "#27272a" : "#d1d5db",
-                background: isDark ? "#18181b" : "#ffffff",
-                color: isDark ? "#fafafa" : "#09090b",
+                borderColor: isDark ? "rgba(148, 163, 184, 0.24)" : "#d1d5db",
+                background: isDark ? "rgba(15, 23, 42, 0.72)" : "#ffffff",
+                color: isDark ? "#f8fafc" : "#111827",
               }}
             >
               {authStatus.user.avatar_url && (
-                <img src={authStatus.user.avatar_url} alt="" className="h-4.5 w-4.5 rounded-full" />
+                <img src={authStatus.user.avatar_url} alt="" className="h-5 w-5 rounded-full" />
               )}
               <span className="font-medium">@{authStatus.user.login}</span>
               <button
@@ -99,11 +99,11 @@ export default function TopBar({
             <button
               type="button"
               onClick={onConnectGithub}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12.5px] font-medium transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors"
               style={{
-                borderColor: isDark ? "#27272a" : "#d1d5db",
-                background: isDark ? "#18181b" : "#ffffff",
-                color: isDark ? "#e4e4e7" : "#09090b",
+                borderColor: isDark ? "rgba(148, 163, 184, 0.24)" : "#d1d5db",
+                background: isDark ? "rgba(15, 23, 42, 0.68)" : "#ffffff",
+                color: isDark ? "#f1f5f9" : "#111827",
               }}
             >
               <Github className="h-3.5 w-3.5" />
