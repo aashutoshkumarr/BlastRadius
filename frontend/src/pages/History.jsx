@@ -14,18 +14,26 @@ function timeAgo(iso) {
   return `${d}d ago`;
 }
 
-export default function History({ t, onOpenReport, onOpenProof, onGoHome }) {
+export default function History({ t, reports: externalReports, storage: externalStorage, onOpenReport, onOpenProof, onGoHome }) {
   const [data, setData] = useState(null);
 
   useEffect(() => {
     let active = true;
-    fetchHistory(25).then((res) => active && setData(res));
+    fetchHistory(25).then((res) => active && setData(res)).catch(() => active && setData({ reports: [], storage: externalStorage || "local_json" }));
     return () => {
       active = false;
     };
-  }, []);
+  }, [externalStorage]);
 
-  if (!data) {
+  const apiReports = data?.reports || [];
+  const mergedReports = [...apiReports];
+  for (const r of externalReports || []) {
+    if (!mergedReports.some((ar) => ar.report_id === r.report_id || ar.url === r.url)) {
+      mergedReports.push(r);
+    }
+  }
+
+  if (!data && (!externalReports || externalReports.length === 0)) {
     return (
       <main className="br-dark-stage min-h-[calc(100vh-56px)] px-5 py-20 text-center text-[14px] text-slate-400">
         Loading reports...
@@ -33,7 +41,8 @@ export default function History({ t, onOpenReport, onOpenProof, onGoHome }) {
     );
   }
 
-  const reports = data.reports || [];
+  const reports = mergedReports;
+  const storageMode = data?.storage || externalStorage || "local_json";
   const highCount = reports.filter((r) => r.tier === "high").length;
   const safeCount = reports.filter((r) => r.tier === "low").length;
 
@@ -55,7 +64,7 @@ export default function History({ t, onOpenReport, onOpenProof, onGoHome }) {
             <p className="mt-1 text-[14px] text-slate-400">{t.historySub}</p>
           </div>
           <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[12px] font-medium text-slate-300">
-            Storage: {data.storage === "mongodb" ? "MongoDB" : "Local JSON"}
+            Storage: {storageMode === "mongodb" ? "MongoDB" : "Local JSON"}
           </span>
         </div>
 

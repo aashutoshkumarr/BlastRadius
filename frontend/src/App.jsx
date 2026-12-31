@@ -21,11 +21,115 @@ import History from "./pages/History";
 import Validation from "./pages/Validation";
 import Settings from "./pages/Settings";
 
+const VALID_PAGES = new Set(["dashboard", "reports", "history", "validation", "settings"]);
+const LAST_REPORT_KEY = "blastradius:last_report";
+const LAST_HISTORY_KEY = "blastradius:last_history";
+
+function readRouteFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const reportId = params.get("report");
+  if (reportId) {
+    return { mode: "workspace", view: "report", reportId };
+  }
+  const page = (params.get("page") || "").toLowerCase();
+  if (VALID_PAGES.has(page)) {
+    return {
+      mode: "workspace",
+      view: page === "reports" ? "history" : page,
+      reportId: null,
+    };
+  }
+  return { mode: "home", view: "dashboard", reportId: null };
+}
+
+function writeRouteToUrl({ mode, view, reportId }, replace = false) {
+  const params = new URLSearchParams();
+  if (mode === "workspace") {
+    if (view === "report" && reportId) {
+      params.set("report", reportId);
+    } else if (view === "history") {
+      params.set("page", "reports");
+    } else if (VALID_PAGES.has(view)) {
+      params.set("page", view);
+    }
+  }
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+  if (nextUrl === `${window.location.pathname}${window.location.search}`) return;
+  if (replace) {
+    window.history.replaceState({}, "", nextUrl);
+  } else {
+    window.history.pushState({}, "", nextUrl);
+  }
+}
+
+function saveLastReport(doc) {
+  try {
+    if (doc && doc.report_id) {
+      sessionStorage.setItem(LAST_REPORT_KEY, JSON.stringify(doc));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readLastReport(expectedId) {
+  try {
+    const raw = sessionStorage.getItem(LAST_REPORT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!expectedId || parsed?.report_id === expectedId) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalHistory(doc) {
+  try {
+    if (!doc?.report_id) return;
+    const raw = sessionStorage.getItem(LAST_HISTORY_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    const summary = {
+      report_id: doc.report_id,
+      cache_key: `${doc.url}::${doc.head_sha || ""}`,
+      url: doc.url,
+      head_sha: doc.head_sha,
+      repo: doc.repo,
+      prNumber: doc.prNumber,
+      title: doc.title,
+      author: doc.author,
+      score: doc.score,
+      tier: doc.tier,
+      saved_at: new Date().toISOString(),
+    };
+    const next = [summary, ...list.filter((r) => r.url !== doc.url)].slice(0, 25);
+    sessionStorage.setItem(LAST_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
+function readLocalHistory() {
+  try {
+    const raw = sessionStorage.getItem(LAST_HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
-  const [mode, setMode] = useState("home"); // "home" | "analyzing" | "workspace"
-  const [view, setView] = useState("dashboard"); // "dashboard" | "report" | "history" | "validation" | "settings"
-  const [report, setReport] = useState(null);
-  const [historyData, setHistoryData] = useState({ reports: [], storage: "local_json" });
+  const initial = readRouteFromUrl();
+  const [mode, setMode] = useState(initial.mode);
+  const [view, setView] = useState(initial.view);
+  const [report, setReport] = useState(() =>
+    initial.reportId ? readLastReport(initial.reportId) : null
+  );
+  const [historyData, setHistoryData] = useState(() => ({
+    reports: readLocalHistory(),
+    storage: "local_json",
+  }));
   const [health, setHealth] = useState(null);
   const [scanUrl, setScanUrl] = useState("");
   const [scanStep, setScanStep] = useState(0);
@@ -38,27 +142,82 @@ export default function App() {
 
   const refreshHistory = useCallback(() => {
     fetchHistory(25)
-      .then((res) => setHistoryData(res || { reports: [], storage: "local_json" }))
+      .then((res) => {
+        const apiReports = res?.reports || [];
+        const localReports = readLocalHistory();
+        const merged = [...apiReports];
+        for (const lr of localReports) {
+          if (!merged.some((ar) => ar.report_id === lr.report_id || ar.url === lr.url)) {
+            merged.push(lr);
+          }
+        }
+        setHistoryData({
+          storage: res?.storage || "local_json",
+          reports: merged,
+        });
+      })
       .catch(() => {});
   }, []);
 
+  // Initial load + restore exact report from URL on page refresh
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => {});
     refreshHistory();
     fetchAuthStatus().then(setAuthStatus).catch(() => {});
 
-    const params = new URLSearchParams(window.location.search);
-    const sharedId = params.get("report");
-    if (sharedId) {
-      fetchReportById(sharedId)
+    const route = readRouteFromUrl();
+    if (route.reportId) {
+      const cachedDoc = readLastReport(route.reportId);
+      if (cachedDoc) {
+        setReport(cachedDoc);
+        setView("report");
+        setMode("workspace");
+      }
+      fetchReportById(route.reportId)
         .then((data) => {
+          saveLastReport(data);
+          saveLocalHistory(data);
           setReport(data);
           setView("report");
           setMode("workspace");
         })
-        .catch(() => {});
+        .catch(() => {
+          // Stay on cached report if available; otherwise navigate cleanly to Reports list (never flash Home unexpectedly)
+          if (!cachedDoc) {
+            setView("history");
+            setMode("workspace");
+            writeRouteToUrl({ mode: "workspace", view: "history" }, true);
+          }
+        });
     }
   }, [refreshHistory]);
+
+  // Browser Back / Forward navigation sync
+  useEffect(() => {
+    const onPopState = () => {
+      const route = readRouteFromUrl();
+      setMode(route.mode);
+      setView(route.view);
+      if (route.reportId) {
+        const cachedDoc = readLastReport(route.reportId);
+        if (cachedDoc) setReport(cachedDoc);
+        fetchReportById(route.reportId)
+          .then((data) => {
+            saveLastReport(data);
+            setReport(data);
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigate = useCallback((nextMode, nextView = "dashboard", nextReportId = null, replace = false) => {
+    setMode(nextMode);
+    setView(nextView);
+    writeRouteToUrl({ mode: nextMode, view: nextView, reportId: nextReportId }, replace);
+  }, []);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -94,43 +253,56 @@ export default function App() {
       setScanStep(4);
       await wait(120);
 
+      saveLastReport(data);
+      saveLocalHistory(data);
       setReport(data);
-      setView("report");
-      setMode("workspace");
+      navigate("workspace", "report", data.report_id, false);
       refreshHistory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(err.message || "Could not analyze PR.");
-      setMode("home");
+      navigate("home", "dashboard", null, true);
     }
   };
 
   const openSavedReport = async (reportId, fallbackUrl) => {
+    const cachedDoc = readLastReport(reportId);
+    if (cachedDoc) {
+      setReport(cachedDoc);
+      navigate("workspace", "report", reportId, false);
+    }
     try {
       const data = await fetchReportById(reportId);
+      saveLastReport(data);
+      saveLocalHistory(data);
       setReport(data);
-      setView("report");
-      setMode("workspace");
+      navigate("workspace", "report", data.report_id, false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
-      runAnalyze(fallbackUrl);
+      if (!cachedDoc && fallbackUrl) {
+        runAnalyze(fallbackUrl);
+      }
     }
   };
 
   const handleSidebarSelect = (id) => {
     if (id === "analyze") {
       setError("");
-      setMode("home");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      window.setTimeout(() => document.getElementById("home-pr-input")?.focus(), 180);
-      return;
-    }
-    if (id === "reports") {
-      setView("history");
-      setMode("workspace");
+      navigate("workspace", "dashboard", null, false);
       refreshHistory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.setTimeout(() => document.getElementById("dashboard-pr-input")?.focus(), 180);
       return;
     }
-    setView(id);
-    setMode("workspace");
+    if (id === "reports" || id === "history") {
+      navigate("workspace", "history", null, false);
+      refreshHistory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    navigate("workspace", id, null, false);
+    if (id === "dashboard") refreshHistory();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const reports = historyData?.reports || [];
@@ -145,12 +317,11 @@ export default function App() {
         setView={handleSidebarSelect}
         onGoHome={() => {
           setError("");
-          setMode("home");
+          navigate("home", "dashboard", null, false);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         onOpenDashboard={() => {
-          setView("dashboard");
-          setMode("workspace");
+          navigate("workspace", "dashboard", null, false);
           refreshHistory();
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
@@ -218,11 +389,19 @@ export default function App() {
               />
             )}
 
+            {view === "report" && !report && (
+              <main className="br-dark-stage flex min-h-[calc(100vh-56px)] items-center justify-center px-5 text-[14px] text-slate-400">
+                Loading report...
+              </main>
+            )}
+
             {view === "history" && (
               <History
                 t={COPY}
+                reports={reports}
+                storage={historyData?.storage}
                 onOpenReport={openSavedReport}
-                onOpenProof={() => setView("validation")}
+                onOpenProof={() => handleSidebarSelect("validation")}
                 onGoHome={() => handleSidebarSelect("analyze")}
               />
             )}
