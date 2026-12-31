@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Node / Vite
+node_modules/
+frontend/dist/
+frontend/.env
+
+# Local runtime cache (re-seeded cleanly on startup)
+backend/data/reports.json
+backend/data/repo_data.json
+backend/data/past_results.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
