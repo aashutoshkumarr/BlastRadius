@@ -135,8 +135,9 @@ export default function Graph({ report, selectedNodeId, setSelectedNodeId, t }) 
                     fill="none"
                     stroke={edgeColor(e.tier)}
                     strokeWidth={isFocused ? 2.2 : 1.4}
-                    strokeOpacity={selected && !isFocused ? 0.25 : 0.72}
+                    strokeOpacity={selected && !isFocused ? 0.25 : 0.78}
                     strokeDasharray={e.tier === "high" ? "5 4" : undefined}
+                    className={e.tier === "high" ? "br-dash-flow" : undefined}
                   />
                 );
               })}

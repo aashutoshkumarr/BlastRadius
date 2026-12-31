@@ -92,3 +92,95 @@
 .br-dialog::backdrop {
   background: rgba(17, 24, 39, 0.35);
 }
+
+/* ── Subtle Engineering Visuals & Motion (GitHub / Linear / Vercel aesthetic) ── */
+.br-blueprint-grid {
+  background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 24%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 62% at 50% 24%, #000 35%, transparent 100%);
+}
+
+.br-card-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
+}
+
+.br-card-lift:hover {
+  transform: translateY(-2px);
+  border-color: #9ca3af;
+}
+
+.br-fade-up {
+  animation: brFadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.br-delay-1 { animation-delay: 60ms; }
+.br-delay-2 { animation-delay: 120ms; }
+.br-delay-3 { animation-delay: 180ms; }
+.br-delay-4 { animation-delay: 240ms; }
+
+@keyframes brFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.br-dash-flow {
+  animation: brDashFlow 1.8s linear infinite;
+}
+
+@keyframes brDashFlow {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.br-radar-ring {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: brRadarPulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.br-radar-ring-delay {
+  animation-delay: 1.8s;
+}
+
+@keyframes brRadarPulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.br-live-dot {
+  animation: brLiveBlink 2.2s ease-in-out infinite;
+}
+
+@keyframes brLiveBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-fade-up,
+  .br-dash-flow,
+  .br-radar-ring,
+  .br-live-dot {
+    animation: none;
+  }
+  .br-card-lift:hover {
+    transform: none;
+  }
+}
