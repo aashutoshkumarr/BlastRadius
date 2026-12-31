@@ -69,6 +69,20 @@ export default function TopBar({
         </div>
 
         <div className="flex items-center gap-3">
+          {mode === "home" && (
+            <button
+              type="button"
+              onClick={() => {
+                const el = document.getElementById("home-pr-input");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                window.setTimeout(() => el?.focus(), 420);
+              }}
+              className="hidden cursor-pointer rounded-md border border-sky-400/35 bg-sky-500/15 px-3 py-1.5 text-[12.5px] font-semibold text-sky-300 transition-colors hover:border-sky-400/60 hover:bg-sky-500/25 hover:text-white md:inline-flex"
+            >
+              Try BlastRadius
+            </button>
+          )}
+
           {mode !== "home" && (
             <button type="button" onClick={onGoHome} className="hidden cursor-pointer text-[13px] font-medium text-[#1d4ed8] hover:text-[#1e40af] sm:inline">
               {t.backHome}
