@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
+  AlertCircle,
   ArrowRight,
-  Gauge,
-  GitBranch,
+  CheckCircle2,
+  FileWarning,
   GitPullRequest,
   Layers,
   Network,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  TestTube2,
+  Users,
 } from "lucide-react";
-import { pick } from "../i18n";
-import { useCountUp, useInView, useScrollProgress } from "../hooks/useScrollEffects";
+import { useInView, useScrollProgress } from "../hooks/useScrollEffects";
 import {
   FaqSection,
   HowItWorksSection,
@@ -24,134 +26,130 @@ import {
 
 const PR_URL_RE = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+\/?$/i;
 
-const SCENARIOS = [
+const EXAMPLE_PRS = [
   {
     id: "login-api",
     url: "https://github.com/acme-pay/auth-service/pull/418",
-    repo: "acme-pay/auth-service",
     pr: "#418",
-    score: 84,
+    badge: "High Risk",
+    title: "Login API field renamed (userId → user_id)",
+    subtitle: "Shows how an 8-line change can break Payment and Profile.",
+    score: "84 / 100",
     tier: "high",
-    verdict: "High Risk",
-    badge: "Breaking",
-    file: "src/auth/loginResponse.ts",
-    diff: [
-      { ln: "41", type: "ctx", text: "export function formatLogin() {" },
-      { ln: "42", type: "ctx", text: "  return { accessToken," },
-      { ln: "43", type: "del", text: "    userId: user.id," },
-      { ln: "43", type: "add", text: "    user_id: user.id," },
-      { ln: "44", type: "ctx", text: "    expiresIn: 3600 };" },
-    ],
-    rollout: "Emit both userId & user_id first, migrate callers, then remove the old field.",
-    coreLabel: "loginResponse.ts",
-    nodes: [
-      { id: "payment", label: "Payment", sub: "checkout 500", x: 64, y: 42, tier: "high", impact: "Reads session.userId → receives undefined" },
-      { id: "profile", label: "Profile", sub: "session error", x: 64, y: 184, tier: "high", impact: "Calls /users/undefined right after login" },
-      { id: "mobile", label: "Mobile App", sub: "non-null crash", x: 356, y: 42, tier: "high", impact: "Shipped iOS/Android builds expect userId" },
-      { id: "analytics", label: "Analytics", sub: "null metrics", x: 356, y: 118, tier: "medium", impact: "Drops attribution to anonymous" },
-      { id: "notify", label: "Notify", sub: "unaffected", x: 356, y: 190, tier: "low", impact: "Reads email only — completely safe" },
-    ],
-    factors: [
-      { label: "Contract", pts: 30, max: 30 },
-      { label: "Blast", pts: 20, max: 25 },
-      { label: "Tests", pts: 15, max: 15 },
-      { label: "History", pts: 12, max: 15 },
-      { label: "Size", pts: 2, max: 10 },
-      { label: "Author", pts: 5, max: 5 },
-    ],
   },
   {
     id: "large-refactor",
     url: "https://github.com/acme-pay/payment-service/pull/421",
-    repo: "acme-pay/payment-service",
     pr: "#421",
-    score: 35,
+    badge: "Caution",
+    title: "Large refactor with tests updated",
+    subtitle: "Shows why big changes stay moderate when contracts are safe.",
+    score: "35 / 100",
     tier: "medium",
-    verdict: "Caution",
-    badge: "Large PR",
-    file: "src/gateway/retryPolicy.ts",
-    diff: [
-      { ln: "11", type: "ctx", text: "export function runWithRetry(fn, o) {" },
-      { ln: "12", type: "del", text: "  const wait = o.backoff;" },
-      { ln: "12", type: "add", text: "  const wait = jitterBackoff(o);" },
-      { ln: "13", type: "ctx", text: "  return sleep(wait).then(fn);" },
-      { ln: "14", type: "ctx", text: "}" },
-    ],
-    rollout: "Contract intact & tests updated. Roll out via canary first and monitor p99 latency.",
-    coreLabel: "retryPolicy.ts",
-    nodes: [
-      { id: "gateway", label: "Gateway", sub: "watch latency", x: 64, y: 48, tier: "medium", impact: "Jitter adjusts backoff window — confirm p99" },
-      { id: "webhook", label: "Webhooks", sub: "watch dedup", x: 64, y: 180, tier: "medium", impact: "Verify idempotency window on retries" },
-      { id: "orders", label: "Orders", sub: "safe polling", x: 356, y: 66, tier: "low", impact: "Async polling absorbs retry timing" },
-      { id: "receipts", label: "Receipts", sub: "unaffected", x: 356, y: 170, tier: "low", impact: "Runs only after final settlement" },
-    ],
-    factors: [
-      { label: "Contract", pts: 0, max: 30 },
-      { label: "Blast", pts: 15, max: 25 },
-      { label: "Tests", pts: 2, max: 15 },
-      { label: "History", pts: 8, max: 15 },
-      { label: "Size", pts: 10, max: 10 },
-      { label: "Author", pts: 0, max: 5 },
-    ],
   },
   {
     id: "safe-change",
     url: "https://github.com/acme-pay/auth-service/pull/425",
-    repo: "acme-pay/auth-service",
     pr: "#425",
-    score: 12,
+    badge: "Safe",
+    title: "Small helper fix with unit tests",
+    subtitle: "Shows a low-risk PR ready to merge once CI passes.",
+    score: "12 / 100",
     tier: "low",
-    verdict: "Safe",
-    badge: "Tested",
-    file: "src/utils/formatError.ts",
-    diff: [
-      { ln: "9", type: "ctx", text: "export function formatExpiry(sec) {" },
-      { ln: "10", type: "del", text: "  return `${sec}s`;" },
-      { ln: "10", type: "add", text: "  return `${Math.max(0, sec)}s`;" },
-      { ln: "11", type: "ctx", text: "}" },
-      { ln: "12", type: "ctx", text: "// +14 unit test lines added" },
-    ],
-    rollout: "10 logic lines with matching unit tests. Safe to merge once CI checks pass.",
-    coreLabel: "formatError.ts",
-    nodes: [
-      { id: "logger", label: "Logger", sub: "safe string", x: 74, y: 116, tier: "low", impact: "Formats debug TTL output safely" },
-      { id: "banner", label: "Auth UI", sub: "no negative", x: 346, y: 116, tier: "low", impact: "Prevents displaying negative expiry" },
-    ],
-    factors: [
-      { label: "Contract", pts: 0, max: 30 },
-      { label: "Blast", pts: 4, max: 25 },
-      { label: "Tests", pts: 0, max: 15 },
-      { label: "History", pts: 4, max: 15 },
-      { label: "Size", pts: 2, max: 10 },
-      { label: "Author", pts: 2, max: 5 },
-    ],
   },
 ];
 
-const TICKER_ITEMS = [
-  { pr: "#418", label: "contract_break · userId → user_id", score: "84", tier: "high" },
-  { pr: "GUARDRAIL", label: "Contract break + 0 tests → floor ≥ 75", score: "75+", tier: "high" },
-  { pr: "#421", label: "refactor · 800 logic lines · tests updated", score: "35", tier: "medium" },
-  { pr: "CACHE", label: "Key = PR URL + commit SHA (local hit 6.9ms)", score: "FAST", tier: "low" },
-  { pr: "#425", label: "formatExpiry clamp · unit tests passing", score: "12", tier: "low" },
-  { pr: "GUARDRAIL", label: "Docs / comments only → capped ≤ 15", score: "≤15", tier: "low" },
-  { pr: "GRAPH", label: "NetworkX reverse BFS traversal · depth 1–3", score: "LIVE", tier: "medium" },
-  { pr: "BENCH", label: "Holdout recall 78.6% · false alarms 6.2%", score: "100 PRs", tier: "low" },
+const REPORT_HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: "Clear Risk Verdict",
+    desc: "A single 0–100 score labeled Safe, Caution, or High Risk so you know whether to merge or pause.",
+    color: "#86efac",
+  },
+  {
+    icon: FileWarning,
+    title: "Exact Breaking Line",
+    desc: "Points to the exact file and line number where an API field or export was renamed or removed.",
+    color: "#fca5a5",
+  },
+  {
+    icon: Network,
+    title: "Visual Impact Map",
+    desc: "Shows every downstream file or service that imports or depends on the code you changed.",
+    color: "#93c5fd",
+  },
+  {
+    icon: TestTube2,
+    title: "Tests & Reviewers",
+    desc: "Lists which tests to run before merging and suggests the teammates who know the code best.",
+    color: "#fcd34d",
+  },
 ];
 
-const WEIGHTS_DATA = [
-  { name: "Contract Break", max: 30, desc: "Public API rename, removed export, breaking DB migration, or config shift", color: "#ef4444" },
-  { name: "Blast Radius", max: 25, desc: "Reverse dependency depth (1–3) weighted by critical paths (auth, payment, db)", color: "#f97316" },
-  { name: "Missing Tests", max: 15, desc: "Test-to-logic ratio rather than raw test file count", color: "#f59e0b" },
-  { name: "Past Bug History", max: 15, desc: "60-day commit fixes & reverts (noise-filtered for typos/docs)", color: "#eab308" },
-  { name: "Change Size", max: 10, desc: "Executable logic lines only (blanks and comments excluded)", color: "#3b82f6" },
-  { name: "Author Familiarity", max: 5, desc: "Prior commits by the PR author on the changed file", color: "#06b6d4" },
+const RISK_LEVELS = [
+  {
+    range: "0 – 30",
+    label: "Safe to Merge",
+    desc: "Small, contained change with no broken APIs and tests in place. Normal review is enough.",
+    dot: "#22c55e",
+    bg: "rgba(34, 197, 94, 0.09)",
+    border: "rgba(34, 197, 94, 0.28)",
+    text: "#86efac",
+    icon: CheckCircle2,
+  },
+  {
+    range: "31 – 65",
+    label: "Review Carefully",
+    desc: "Larger refactor or partial test coverage, though public APIs still work. Double-check key flows.",
+    dot: "#f59e0b",
+    bg: "rgba(245, 158, 11, 0.09)",
+    border: "rgba(245, 158, 11, 0.28)",
+    text: "#fcd34d",
+    icon: AlertCircle,
+  },
+  {
+    range: "66 – 100",
+    label: "High Risk",
+    desc: "Breaking API change, missing tests, or heavy impact on critical services like Auth or Payments.",
+    dot: "#ef4444",
+    bg: "rgba(239, 68, 68, 0.09)",
+    border: "rgba(239, 68, 68, 0.28)",
+    text: "#fca5a5",
+    icon: ShieldAlert,
+  },
+];
+
+const SCORE_SIGNALS = [
+  {
+    title: "Breaking API or database change",
+    desc: "Renaming a response field, deleting an exported function, or altering a schema carries the biggest risk.",
+  },
+  {
+    title: "How many services depend on it",
+    desc: "Files used by Auth, Payment, or multiple modules affect far more users than an isolated helper.",
+  },
+  {
+    title: "Missing test updates",
+    desc: "Changing application logic without updating matching tests leaves regressions undetected.",
+  },
+  {
+    title: "Recent bug fixes on the same file",
+    desc: "Files that broke repeatedly in the last 60 days are more likely to break again.",
+  },
+  {
+    title: "Size of the logic change",
+    desc: "Larger edits are harder to review carefully (comments and docs-only edits do not trigger High Risk).",
+  },
+  {
+    title: "Author familiarity",
+    desc: "First-time edits to an unfamiliar module get a small extra nudge to request an owner review.",
+  },
 ];
 
 const TIER_STYLE = {
-  high: { dot: "#ef4444", stroke: "#ef4444", text: "#fca5a5", bg: "rgba(239,68,68,0.14)", border: "rgba(239,68,68,0.34)", edge: "#ef4444" },
-  medium: { dot: "#f59e0b", stroke: "#f59e0b", text: "#fcd34d", bg: "rgba(245,158,11,0.14)", border: "rgba(245,158,11,0.34)", edge: "#f59e0b" },
-  low: { dot: "#22c55e", stroke: "#22c55e", text: "#86efac", bg: "rgba(34,197,94,0.14)", border: "rgba(34,197,94,0.32)", edge: "#64748b" },
+  high: { dot: "#ef4444", text: "#fca5a5", bg: "rgba(239,68,68,0.14)", border: "rgba(239,68,68,0.34)" },
+  medium: { dot: "#f59e0b", text: "#fcd34d", bg: "rgba(245,158,11,0.14)", border: "rgba(245,158,11,0.34)" },
+  low: { dot: "#22c55e", text: "#86efac", bg: "rgba(34,197,94,0.14)", border: "rgba(34,197,94,0.32)" },
 };
 
 function handleSpotlightMove(e) {
@@ -160,81 +158,21 @@ function handleSpotlightMove(e) {
   e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
 }
 
-function BenchmarkStats() {
-  const [ref, inView] = useInView({ threshold: 0.25 });
-  const catchRate = useCountUp(78.6, inView, 950, 1);
-  const falseAlarm = useCountUp(6.2, inView, 950, 1);
-  const safeRel = useCountUp(100, inView, 900, 0);
-  const factors = useCountUp(6, inView, 700, 0);
-
-  const items = [
-    { val: `${factors}`, suffix: " Factors", label: "Deterministic 30/25/15/15/10/5 formula + 3 guardrails", color: "#f8fafc" },
-    { val: `${catchRate}`, suffix: "%", label: "Bad-outcome PRs caught on unseen 30-PR holdout", color: "#fca5a5" },
-    { val: `${falseAlarm}`, suffix: "%", label: "False alarm rate on unseen holdout PRs", color: "#93c5fd" },
-    { val: `${safeRel}`, suffix: "%", label: "Safe-band holdout reliability (0 silent misses)", color: "#86efac" },
-  ];
-
-  return (
-    <section ref={ref} className="relative border-y border-white/10 bg-slate-950/60 backdrop-blur-md">
-      <div className="mx-auto grid max-w-[1160px] grid-cols-2 divide-y divide-white/10 px-5 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        {items.map((item, idx) => (
-          <div
-            key={item.label}
-            className={`br-reveal px-4 py-9 text-center sm:px-6 ${inView ? "is-visible" : ""} ${idx === 1 ? "br-reveal-d1" : idx === 2 ? "br-reveal-d2" : idx === 3 ? "br-reveal-d3" : ""}`}
-          >
-            <div className="tabular-nums text-[34px] font-semibold tracking-tight sm:text-[40px]" style={{ color: item.color }}>
-              {item.val}
-              <span className="text-[22px] font-medium opacity-85">{item.suffix}</span>
-            </div>
-            <p className="mx-auto mt-1.5 max-w-[200px] text-[12.5px] leading-snug text-slate-400">
-              {item.label}
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export default function Home({ t, demos, onAnalyze, error }) {
-  const [url, setUrl] = useState("https://github.com/acme-pay/auth-service/pull/418");
+export default function Home({ t, onAnalyze, error }) {
+  const [url, setUrl] = useState("");
   const [localError, setLocalError] = useState("");
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hoveredNodeId, setHoveredNodeId] = useState(null);
 
   const { y: scrollY, progress: scrollProgress } = useScrollProgress();
-  const [weightsRef, weightsInView] = useInView({ threshold: 0.2 });
-  const [stepsRef, stepsInView] = useInView({ threshold: 0.2 });
-  const [ctaRef, ctaInView] = useInView({ threshold: 0.2 });
-
-  const scenario = SCENARIOS[activeIdx];
-  const activeStyle = TIER_STYLE[scenario.tier];
-  const hoveredNode = scenario.nodes.find((n) => n.id === hoveredNodeId) || scenario.nodes[0];
-
-  // Auto-cycle live console preview every 4.5s unless paused
-  useEffect(() => {
-    if (paused) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % SCENARIOS.length);
-      setHoveredNodeId(null);
-    }, 4500);
-    return () => window.clearInterval(id);
-  }, [paused]);
-
-  const fallbackDemos = [
-    { id: "login-api", url: "https://github.com/acme-pay/auth-service/pull/418", prNumber: "#418", tier: "high", score: 84, title: "Small cleanup in login API response" },
-    { id: "large-refactor", url: "https://github.com/acme-pay/payment-service/pull/421", prNumber: "#421", tier: "medium", score: 35, title: "Large refactor (with tests)" },
-    { id: "safe-change", url: "https://github.com/acme-pay/auth-service/pull/425", prNumber: "#425", tier: "low", score: 12, title: "Small safe helper change" },
-  ];
-  const examples = demos.length > 0 ? demos : fallbackDemos;
+  const [highlightsRef, highlightsInView] = useInView({ threshold: 0.15 });
+  const [riskRef, riskInView] = useInView({ threshold: 0.15 });
+  const [stepsRef, stepsInView] = useInView({ threshold: 0.15 });
+  const [ctaRef, ctaInView] = useInView({ threshold: 0.15 });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const cleaned = url.trim();
     if (!cleaned) {
-      setLocalError("Paste a GitHub Pull Request URL first.");
+      setLocalError("Paste a GitHub Pull Request URL first — or click one of the example PRs below.");
       return;
     }
     if (!PR_URL_RE.test(cleaned)) {
@@ -246,16 +184,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
   };
 
   const shownError = localError || error;
-
-  // Real scroll-driven 3D tilt → flattens cleanly as you scroll down
-  const tiltFactor = Math.max(0, 1 - scrollY / 420);
-  const previewRotateX = (tiltFactor * 6.5).toFixed(2);
-  const previewScale = (1 - tiltFactor * 0.032).toFixed(3);
   const orbShiftY = Math.min(220, scrollY * 0.28);
-
-  // Semicircle arc length (r = 68 -> pi * 68 = 213.63) for silky-smooth strokeDashoffset animation
-  const arcLen = Math.PI * 68;
-  const arcOffset = arcLen * (1 - scenario.score / 100);
 
   return (
     <main className="br-dark-stage relative min-h-screen overflow-x-clip text-slate-100">
@@ -266,11 +195,8 @@ export default function Home({ t, demos, onAnalyze, error }) {
         aria-hidden="true"
       />
 
-      {/* Ambient floating aurora orbs with scroll parallax */}
-      <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        aria-hidden="true"
-      >
+      {/* Ambient floating aurora orbs (EXACT preserved dark obsidian + blue/rose theme) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
           className="br-aurora-orb -top-24 left-[12%] h-[420px] w-[420px] bg-blue-600/25"
           style={{ marginTop: `${orbShiftY}px` }}
@@ -279,30 +205,26 @@ export default function Home({ t, demos, onAnalyze, error }) {
           className="br-aurora-orb br-aurora-orb-b top-[140px] right-[6%] h-[360px] w-[360px] bg-rose-600/18"
           style={{ marginTop: `${orbShiftY * 0.7}px` }}
         />
-        <div
-          className="br-aurora-orb br-aurora-orb-c top-[640px] left-[32%] h-[440px] w-[520px] bg-cyan-500/12"
-        />
+        <div className="br-aurora-orb br-aurora-orb-c top-[640px] left-[32%] h-[440px] w-[520px] bg-cyan-500/12" />
         <div
           className="br-grid-lines absolute inset-x-0 top-0 h-[820px]"
           style={{ transform: `translateY(${scrollY * 0.12}px)` }}
         />
       </div>
 
-      {/* ── HERO SECTION ────────────────────────────────────────────── */}
-      <section className="relative mx-auto flex max-w-[1160px] flex-col items-center px-5 pb-16 pt-14 text-center sm:pt-20">
+      {/* ── 1. HERO SECTION ─────────────────────────────────────────── */}
+      <section className="relative mx-auto flex max-w-[1160px] flex-col items-center px-5 pb-16 pt-16 text-center sm:pt-24">
         <div className="br-fade-up br-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-slate-200">
-          <span className="br-live-dot h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]" />
-          <span>Live Pre-Merge Risk Engine</span>
-          <span className="text-slate-600">·</span>
-          <span className="text-sky-300">Python + NetworkX</span>
+          <span className="br-live-dot h-2 w-2 rounded-full bg-emerald-400" />
+          <span>Pre-Merge Pull Request Risk Checker</span>
         </div>
 
         <h1 className="br-fade-up br-delay-1 br-text-shimmer mt-6 max-w-[780px] text-[40px] font-semibold leading-[1.06] tracking-[-0.04em] sm:text-[62px]">
           {t.homeTitle}
         </h1>
 
-        <p className="br-fade-up br-delay-2 mt-5 max-w-[580px] text-[16px] leading-[1.65] text-slate-400 sm:text-[17px]">
-          {t.homeSubtitle}
+        <p className="br-fade-up br-delay-2 mt-5 max-w-[590px] text-[16px] leading-[1.65] text-slate-400 sm:text-[17px]">
+          Paste any public GitHub Pull Request link to see breaking API changes, affected services, missing tests, and a clear merge verdict — before your code reaches production.
         </p>
 
         {/* Glass PR Command Bar */}
@@ -326,7 +248,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
                 setUrl(e.target.value);
                 if (localError) setLocalError("");
               }}
-              placeholder={t.homePlaceholder}
+              placeholder="Paste a GitHub PR link (e.g. https://github.com/org/repo/pull/123)"
               className="h-12 w-full min-w-0 flex-1 rounded-[10px] border border-white/10 bg-slate-950/70 pl-10 pr-4 text-[14px] text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none sm:h-11 sm:border-0 sm:bg-transparent sm:pr-2"
             />
           </div>
@@ -345,393 +267,94 @@ export default function Home({ t, demos, onAnalyze, error }) {
           </p>
         )}
 
-        {/* 3 Glass Example PR Cards */}
-        <div className="br-fade-up br-delay-3 mt-7 grid w-full max-w-[880px] grid-cols-1 gap-3 text-left sm:grid-cols-3">
-          {examples.map((ex, i) => {
-            const st = TIER_STYLE[ex.tier] || TIER_STYLE.low;
-            const isActive = activeIdx === i;
-            return (
-              <button
-                key={ex.id}
-                type="button"
-                onMouseEnter={() => {
-                  setActiveIdx(i);
-                  setPaused(true);
-                  setHoveredNodeId(null);
-                }}
-                onMouseLeave={() => setPaused(false)}
-                onClick={() => {
-                  setLocalError("");
-                  onAnalyze(ex.url);
-                }}
-                className="br-glass br-glass-hover br-spotlight flex cursor-pointer flex-col justify-between gap-2.5 rounded-[12px] p-4 text-left"
-                onMouseMove={handleSpotlightMove}
-                style={{
-                  borderColor: isActive ? st.border : undefined,
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ background: st.dot, boxShadow: `0 0 8px ${st.dot}` }}
-                    />
-                    {ex.prNumber}
-                  </span>
-                  <span
-                    className="tabular-nums rounded-full border px-2 py-0.5 text-[11px] font-semibold"
-                    style={{ background: st.bg, borderColor: st.border, color: st.text }}
-                  >
-                    {ex.score ?? (ex.tier === "high" ? 84 : ex.tier === "medium" ? 35 : 12)} / 100
-                  </span>
-                </div>
-                <span className="line-clamp-1 text-[12.5px] font-medium text-slate-300">
-                  {pick(ex.title)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ── Scroll-Tilted Live Auto-Cycling 3-Pane Console Preview ──── */}
-        <div
-          className="br-fade-up br-delay-4 relative mt-14 w-full"
-          style={{
-            perspective: "1400px",
-          }}
-        >
-          <div
-            className="br-glass relative overflow-hidden rounded-[16px] text-left shadow-[0_32px_90px_-30px_rgba(0,0,0,0.85)] transition-transform duration-150 ease-out"
-            style={{
-              transform: `rotateX(${previewRotateX}deg) scale(${previewScale})`,
-              transformOrigin: "center top",
-            }}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-          >
-            {/* Subtle top glow border edge */}
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-[1px]"
-              style={{
-                background: `linear-gradient(90deg, transparent 0%, ${activeStyle.dot} 50%, transparent 100%)`,
-                opacity: 0.75,
-              }}
-              aria-hidden="true"
-            />
-
-            {/* Console Header + Scenario Switcher */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-950/70 px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                </div>
-                <span className="text-[12px] font-medium text-slate-300">
-                  {scenario.repo}{" "}
-                  <span className="text-slate-500">{scenario.pr} · demo simulation</span>
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-lg border border-white/10 bg-slate-900/80 p-0.5 text-[11px] font-medium">
-                  {SCENARIOS.map((sc, i) => (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveIdx(i);
-                        setHoveredNodeId(null);
-                      }}
-                      className="cursor-pointer rounded-md px-2.5 py-1 transition-colors"
-                      style={{
-                        background: activeIdx === i ? "rgba(255,255,255,0.1)" : "transparent",
-                        color: activeIdx === i ? "#ffffff" : "#94a3b8",
-                      }}
-                    >
-                      {sc.pr} · {sc.score}
-                    </button>
-                  ))}
-                </div>
+        {/* Clear, self-explanatory Example PR Cards (one click opens full interactive report) */}
+        <div className="br-fade-up br-delay-3 mt-10 w-full max-w-[960px]">
+          <p className="mb-3 text-[12px] font-medium text-slate-400">
+            No link handy? Click any sample Pull Request below to open a full report:
+          </p>
+          <div className="grid grid-cols-1 gap-3.5 text-left sm:grid-cols-3">
+            {EXAMPLE_PRS.map((ex) => {
+              const st = TIER_STYLE[ex.tier];
+              return (
                 <button
+                  key={ex.id}
                   type="button"
-                  onClick={() => onAnalyze(scenario.url)}
-                  className="group inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-medium text-sky-400 hover:text-sky-300"
+                  onMouseMove={handleSpotlightMove}
+                  onClick={() => {
+                    setLocalError("");
+                    onAnalyze(ex.url);
+                  }}
+                  className="br-glass br-glass-hover br-spotlight group flex cursor-pointer flex-col justify-between gap-3 rounded-[14px] p-5 text-left"
                 >
-                  <span>Full report</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white">
+                        <span className="h-2 w-2 rounded-full" style={{ background: st.dot }} />
+                        {ex.pr} · {ex.badge}
+                      </span>
+                      <span
+                        className="tabular-nums rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                        style={{ background: st.bg, borderColor: st.border, color: st.text }}
+                      >
+                        {ex.score}
+                      </span>
+                    </div>
+                    <h2 className="mt-3 text-[14.5px] font-semibold leading-snug text-white">
+                      {ex.title}
+                    </h2>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">
+                      {ex.subtitle}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-sky-400 group-hover:text-sky-300">
+                    Open report
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </button>
-              </div>
-            </div>
-
-            {/* 3-Pane Body */}
-            <div className="grid grid-cols-1 divide-y divide-white/10 lg:grid-cols-[275px_1fr_248px] lg:divide-x lg:divide-y-0">
-              {/* Pane 1: Contract Diff with scanning beam */}
-              <div className="relative flex flex-col justify-between overflow-hidden bg-slate-950/45 p-4">
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                      Contract diff
-                    </span>
-                    <span
-                      className="rounded border px-1.5 py-0.5 text-[10px] font-semibold"
-                      style={{
-                        background: activeStyle.bg,
-                        borderColor: activeStyle.border,
-                        color: activeStyle.text,
-                      }}
-                    >
-                      {scenario.badge}
-                    </span>
-                  </div>
-                  <p className="mb-2 truncate text-[12px] font-medium text-slate-200">
-                    {scenario.file}
-                  </p>
-                  <div className="relative overflow-hidden rounded-lg border border-white/10 bg-[#050810] text-[11px] leading-[1.75]">
-                    {/* Moving scanner line */}
-                    <div
-                      className="br-scanline pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-sky-400/15 to-transparent"
-                      aria-hidden="true"
-                    />
-                    {scenario.diff.map((line, i) => (
-                      <div
-                        key={`${scenario.id}-${i}`}
-                        className="px-2.5 py-0.5 font-mono"
-                        style={{
-                          background:
-                            line.type === "del"
-                              ? "rgba(239,68,68,0.16)"
-                              : line.type === "add"
-                                ? "rgba(34,197,94,0.15)"
-                                : "transparent",
-                          color:
-                            line.type === "del"
-                              ? "#fca5a5"
-                              : line.type === "add"
-                                ? "#86efac"
-                                : "#94a3b8",
-                        }}
-                      >
-                        <span className="mr-2 text-slate-600">{line.ln}</span>
-                        <span>{line.type === "del" ? "− " : line.type === "add" ? "+ " : "  "}</span>
-                        {line.text}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                  <div className="text-[10.5px] font-semibold tracking-wide text-slate-200 uppercase">
-                    Recommended rollout
-                  </div>
-                  <p className="mt-1 text-[11.5px] leading-snug text-slate-400">
-                    {scenario.rollout}
-                  </p>
-                </div>
-              </div>
-
-              {/* Pane 2: Animated Blast Radius Graph w/ travelling signal particles */}
-              <div className="relative flex flex-col justify-between bg-[#070b15]/80 p-4">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                    <span className="br-live-dot h-1.5 w-1.5 rounded-full" style={{ background: activeStyle.dot }} />
-                    Live impact propagation
-                  </span>
-                  <span className="text-[11px] text-slate-500">
-                    {paused ? "Paused · hover to inspect" : "Auto-cycling scenarios"}
-                  </span>
-                </div>
-
-                <svg viewBox="0 0 420 232" className="h-auto w-full select-none" role="img" aria-label="Animated dependency propagation graph">
-                  <defs>
-                    <pattern id="dark-preview-dots" width="18" height="18" patternUnits="userSpaceOnUse">
-                      <circle cx="1.2" cy="1.2" r="0.85" fill="rgba(148,163,184,0.18)" />
-                    </pattern>
-                    <filter id="node-glow" x="-40%" y="-40%" width="180%" height="180%">
-                      <feGaussianBlur stdDeviation="3" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
-                  <rect width="420" height="232" fill="url(#dark-preview-dots)" rx="8" />
-
-                  {/* Radiating radar rings */}
-                  <circle cx="210" cy="116" r="36" fill="none" stroke={activeStyle.dot} strokeOpacity="0.4" strokeWidth="1" className="br-radar-ring" />
-                  <circle cx="210" cy="116" r="36" fill="none" stroke={activeStyle.dot} strokeOpacity="0.3" strokeWidth="1" className="br-radar-ring br-radar-ring-delay" />
-
-                  {/* Flowing edges + glowing moving signal dot */}
-                  {scenario.nodes.map((n, idx) => {
-                    const ns = TIER_STYLE[n.tier];
-                    const pathD = `M 210 116 L ${n.x} ${n.y}`;
-                    const active = hoveredNode?.id === n.id;
-                    return (
-                      <g key={`${scenario.id}-e-${n.id}`}>
-                        <path
-                          d={pathD}
-                          fill="none"
-                          stroke={ns.edge}
-                          strokeWidth={active ? 2.4 : 1.4}
-                          strokeOpacity={active ? 0.95 : 0.6}
-                          strokeDasharray={n.tier === "low" ? undefined : "5 4"}
-                          className={n.tier === "low" ? undefined : "br-dash-flow"}
-                        />
-                        {n.tier !== "low" && (
-                          <circle r="3" fill={ns.dot} filter="url(#node-glow)">
-                            <animateMotion dur={`${1.8 + idx * 0.25}s`} repeatCount="indefinite" path={pathD} />
-                          </circle>
-                        )}
-                      </g>
-                    );
-                  })}
-
-                  {/* Core node */}
-                  <rect x="148" y="91" width="124" height="50" rx="9" fill="#0f172a" stroke="#60a5fa" strokeWidth="1.5" />
-                  <text x="210" y="111" textAnchor="middle" fill="#60a5fa" className="text-[8.5px] font-semibold tracking-wider uppercase">
-                    Changed File
-                  </text>
-                  <text x="210" y="128" textAnchor="middle" fill="#f8fafc" className="text-[11px] font-semibold">
-                    {scenario.coreLabel}
-                  </text>
-
-                  {/* Dependent nodes */}
-                  {scenario.nodes.map((n) => {
-                    const ns = TIER_STYLE[n.tier];
-                    const active = hoveredNode?.id === n.id;
-                    return (
-                      <g
-                        key={`${scenario.id}-n-${n.id}`}
-                        onMouseEnter={() => setHoveredNodeId(n.id)}
-                        onClick={() => onAnalyze(scenario.url)}
-                        className="cursor-pointer"
-                      >
-                        {active && (
-                          <rect x={n.x - 53} y={n.y - 25} width="106" height="50" rx="9" fill="none" stroke="#38bdf8" strokeWidth="1.5" />
-                        )}
-                        <rect
-                          x={n.x - 50}
-                          y={n.y - 22}
-                          width="100"
-                          height="44"
-                          rx="8"
-                          fill="#0b1222"
-                          stroke={ns.stroke}
-                          strokeOpacity={active ? 1 : 0.65}
-                          strokeWidth={active ? 1.8 : 1.25}
-                        />
-                        <text x={n.x} y={n.y - 2} textAnchor="middle" fill="#f8fafc" className="text-[11px] font-semibold">
-                          {n.label}
-                        </text>
-                        <text x={n.x} y={n.y + 12} textAnchor="middle" fill={ns.text} className="text-[9px] font-medium">
-                          {n.sub}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-
-                {/* Dynamic Inspector Strip */}
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/75 px-3 py-2 text-[11.5px]">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ background: TIER_STYLE[hoveredNode.tier].dot }}
-                    />
-                    <span className="font-semibold text-white">{hoveredNode.label}:</span>
-                    <span className="text-slate-300">{hoveredNode.impact}</span>
-                  </div>
-                  <span className="text-[10.5px] font-semibold uppercase" style={{ color: TIER_STYLE[hoveredNode.tier].text }}>
-                    {hoveredNode.tier === "high" ? "High risk" : hoveredNode.tier === "medium" ? "Caution" : "Safe"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Pane 3: Animated Score Gauge & Factor Bars */}
-              <div className="flex flex-col justify-between bg-slate-950/45 p-4 text-center">
-                <div>
-                  <div className="mb-1 text-left text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                    Risk verdict
-                  </div>
-                  <svg viewBox="0 0 180 105" className="mx-auto w-full max-w-[180px]" role="img" aria-label={`${scenario.score} out of 100`}>
-                    <path d="M 22 92 A 68 68 0 0 1 158 92" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="12" strokeLinecap="round" />
-                    <path
-                      d="M 22 92 A 68 68 0 0 1 158 92"
-                      fill="none"
-                      stroke={activeStyle.dot}
-                      strokeWidth="12"
-                      strokeLinecap="round"
-                      strokeDasharray={arcLen.toFixed(2)}
-                      strokeDashoffset={arcOffset.toFixed(2)}
-                      style={{
-                        filter: `drop-shadow(0 0 8px ${activeStyle.dot}66)`,
-                        transition: "stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1), stroke 350ms ease",
-                      }}
-                    />
-                    <text x="90" y="79" textAnchor="middle" fill="#ffffff" className="tabular-nums text-[40px] font-semibold tracking-tight">
-                      {scenario.score}
-                    </text>
-                    <text x="90" y="96" textAnchor="middle" fill={activeStyle.text} className="tabular-nums text-[11px] font-medium">
-                      / 100 · {scenario.verdict}
-                    </text>
-                  </svg>
-                </div>
-
-                <div className="mt-3 space-y-2 text-left">
-                  {scenario.factors.map((f) => {
-                    const pct = Math.round((f.pts / f.max) * 100);
-                    const c = pct >= 70 ? "#ef4444" : pct >= 40 ? "#f59e0b" : f.pts === 0 ? "#475569" : "#38bdf8";
-                    return (
-                      <div key={f.label}>
-                        <div className="mb-0.5 flex items-center justify-between text-[10.5px]">
-                          <span className="text-slate-400">{f.label}</span>
-                          <span className="tabular-nums font-semibold text-slate-200">
-                            {f.pts}/{f.max}
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className="h-full rounded-full transition-all duration-500 ease-out"
-                            style={{ width: `${pct}%`, background: c }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ── LIVE MOVING MARQUEE STREAM ──────────────────────────────── */}
-      <div className="br-marquee-wrap relative overflow-hidden border-y border-white/10 bg-[#050810]/85 py-3">
-        <div className="br-marquee-track items-center gap-4">
-          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => {
-            const st = TIER_STYLE[item.tier];
-            return (
-              <div
-                key={i}
-                className="inline-flex shrink-0 items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-[12px]"
-              >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.dot }} />
-                <span className="font-semibold text-white">{item.pr}</span>
-                <span className="text-slate-400">{item.label}</span>
-                <span
-                  className="tabular-nums rounded border px-1.5 py-0.5 text-[10.5px] font-semibold"
-                  style={{ background: st.bg, borderColor: st.border, color: st.text }}
-                >
-                  {item.score}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* ── 2. WHAT EVERY REPORT GIVES YOU (Replaces cryptic ticker & ML strip) ── */}
+      <section
+        ref={highlightsRef}
+        className="relative border-y border-white/10 bg-slate-950/55 py-14 backdrop-blur-md"
+      >
+        <div className="mx-auto max-w-[1160px] px-5">
+          <div className={`br-reveal mb-8 text-center ${highlightsInView ? "is-visible" : ""}`}>
+            <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
+              Inside Every Report
+            </p>
+            <h2 className="mt-1.5 text-[24px] font-semibold tracking-tight text-white sm:text-[28px]">
+              Four clear answers before you click merge.
+            </h2>
+          </div>
 
-      {/* ── COUNT-UP BENCHMARK STRIP ────────────────────────────────── */}
-      <BenchmarkStats />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {REPORT_HIGHLIGHTS.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  onMouseMove={handleSpotlightMove}
+                  className={`br-glass br-glass-hover br-spotlight br-reveal rounded-[14px] p-5 ${highlightsInView ? "is-visible" : ""} ${idx === 1 ? "br-reveal-d1" : idx === 2 ? "br-reveal-d2" : idx === 3 ? "br-reveal-d3" : ""}`}
+                >
+                  <div
+                    className="mb-3.5 grid h-10 w-10 place-items-center rounded-lg border border-white/15 bg-white/5"
+                    style={{ color: item.color }}
+                  >
+                    <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="text-[15px] font-semibold text-white">{item.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* ── 3. WHY BLASTRADIUS? ─────────────────────────────────────── */}
       <div id="why">
@@ -743,92 +366,62 @@ export default function Home({ t, demos, onAnalyze, error }) {
         <WhatDetectsSection />
       </div>
 
-      {/* ── 5. TRANSPARENT SCORING ENGINE ───────────────────────────── */}
-      <section id="scoring" ref={weightsRef} className="relative mx-auto max-w-[1160px] px-5 py-20">
-        <div className={`br-reveal mb-10 flex flex-wrap items-end justify-between gap-4 ${weightsInView ? "is-visible" : ""}`}>
+      {/* ── 5. HOW RISK LEVELS WORK (Replaces confusing cap/floor & rainbow bars) ── */}
+      <section id="scoring" ref={riskRef} className="relative mx-auto max-w-[1160px] px-5 py-20">
+        <div className={`br-reveal mb-10 flex flex-wrap items-end justify-between gap-4 ${riskInView ? "is-visible" : ""}`}>
           <div>
             <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
-              Transparent Scoring Engine
+              Simple Risk Scoring
             </p>
             <h2 className="mt-2 text-[28px] font-semibold tracking-tight text-white sm:text-[34px]">
-              Every score adds up to 100 — zero guesswork.
+              One clear score from 0 to 100 — easy to read in seconds.
             </h2>
           </div>
           <p className="max-w-[390px] text-[14px] leading-relaxed text-slate-400">
-            AI never picks the number. Six modular Python factors compute the exact risk score, protected by 3 hard guardrails.
+            The same PR always gets the same score. It is calculated by clear engineering rules, never by AI guesswork.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_0.9fr]">
-          {/* Animated horizontal factor weights */}
-          <div className={`br-glass br-reveal rounded-[14px] p-6 ${weightsInView ? "is-visible" : ""}`}>
-            <div className="space-y-5">
-              {WEIGHTS_DATA.map((w, idx) => (
-                <div key={w.name}>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-white">{w.name}</span>
-                    <span className="tabular-nums text-[13px] font-semibold text-slate-300">
-                      {w.max} pts
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full transition-all duration-1000 ease-out"
-                      style={{
-                        width: weightsInView ? `${(w.max / 30) * 100}%` : "0%",
-                        transitionDelay: `${idx * 90}ms`,
-                        background: w.color,
-                        boxShadow: `0 0 12px ${w.color}55`,
-                      }}
-                    />
-                  </div>
-                  <p className="mt-1 text-[12px] text-slate-400">{w.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 3 Hard Guardrail Cards */}
-          <div className="flex flex-col gap-4">
-            {[
-              {
-                badge: "Cap ≤ 15",
-                title: "Docs & comment cap",
-                desc: "Comment, log, or README-only PRs can never trigger false High Risk alarms regardless of diff size.",
-                color: "#86efac",
-                bg: "rgba(34,197,94,0.12)",
-                border: "rgba(34,197,94,0.28)",
-              },
-              {
-                badge: "Floor ≥ 66",
-                title: "Public contract floor",
-                desc: "Any breaking API rename or removed export is forced into High Risk so tiny breaking PRs never slip through.",
-                color: "#fca5a5",
-                bg: "rgba(239,68,68,0.12)",
-                border: "rgba(239,68,68,0.28)",
-              },
-              {
-                badge: "Floor ≥ 75",
-                title: "Contract + zero tests",
-                desc: "Breaking a public contract with zero test coverage immediately escalates to critical merge risk.",
-                color: "#fcd34d",
-                bg: "rgba(245,158,11,0.12)",
-                border: "rgba(245,158,11,0.28)",
-              },
-            ].map((g, i) => (
+        {/* 3 Clear Score Bands */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {RISK_LEVELS.map((band, idx) => {
+            const Icon = band.icon;
+            return (
               <div
-                key={g.title}
-                onMouseMove={handleSpotlightMove}
-                className={`br-glass br-glass-hover br-spotlight br-reveal flex-1 rounded-[14px] p-5 ${weightsInView ? "is-visible" : ""} ${i === 1 ? "br-reveal-d1" : i === 2 ? "br-reveal-d2" : ""}`}
+                key={band.range}
+                className={`br-reveal rounded-[14px] border p-6 backdrop-blur-md ${riskInView ? "is-visible" : ""} ${idx === 1 ? "br-reveal-d1" : idx === 2 ? "br-reveal-d2" : ""}`}
+                style={{ background: band.bg, borderColor: band.border }}
               >
-                <span
-                  className="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{ color: g.color, background: g.bg, borderColor: g.border }}
-                >
-                  {g.badge}
-                </span>
-                <h3 className="mt-3 text-[15.5px] font-semibold text-white">{g.title}</h3>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">{g.desc}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tabular-nums text-[26px] font-semibold tracking-tight text-white">
+                    {band.range}
+                  </span>
+                  <Icon className="h-5 w-5" style={{ color: band.text }} />
+                </div>
+                <p className="mt-2 text-[14.5px] font-semibold" style={{ color: band.text }}>
+                  {band.label}
+                </p>
+                <p className="mt-2 text-[13px] leading-relaxed text-slate-300">
+                  {band.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Plain-English "What pushes a score higher?" */}
+        <div className={`br-glass br-reveal mt-6 rounded-[14px] p-6 ${riskInView ? "is-visible" : ""}`}>
+          <h3 className="text-[15px] font-semibold text-white">
+            What pushes a PR&apos;s risk score higher?
+          </h3>
+          <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SCORE_SIGNALS.map((sig) => (
+              <div key={sig.title} className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                <div>
+                  <p className="text-[13.5px] font-medium text-white">{sig.title}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-slate-400">{sig.desc}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -840,19 +433,19 @@ export default function Home({ t, demos, onAnalyze, error }) {
         <HowItWorksSection />
       </div>
 
-      {/* ── 7. ARCHITECTURE (PYTHON ANALYSIS PIPELINE) ──────────────── */}
+      {/* ── 7. ARCHITECTURE (CLEAN PIPELINE) ────────────────────────── */}
       <section id="architecture" ref={stepsRef} className="relative mx-auto max-w-[1160px] px-5 pb-20">
         <div className={`br-reveal mb-8 flex flex-wrap items-end justify-between gap-4 ${stepsInView ? "is-visible" : ""}`}>
           <div>
             <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
-              Architecture
+              Under The Hood
             </p>
             <h2 className="mt-2 text-[28px] font-semibold tracking-tight text-white">
-              Built like an engineer, not a prompt wrapper.
+              Clean Python backend, fast React interface.
             </h2>
           </div>
           <p className="max-w-[380px] text-[13.5px] text-slate-400">
-            9 modular Python stages behind a single clean React dashboard.
+            React only displays the report. Every calculation runs in modular Python services.
           </p>
         </div>
 
@@ -860,21 +453,21 @@ export default function Home({ t, demos, onAnalyze, error }) {
           {[
             {
               step: "01",
-              icon: GitBranch,
-              title: "Parse contracts & diffs",
-              desc: "Reads paginated GitHub diffs line by line, separates logic from docs/tests, and detects public API renames, removed exports, and DB migrations.",
+              icon: GitPullRequest,
+              title: "Fetch & read changes",
+              desc: "Pulls PR metadata, full file lists, and commits from GitHub. Separates logic code from tests, docs, and comments.",
             },
             {
               step: "02",
               icon: Network,
-              title: "Trace reverse blast radius",
-              desc: "Builds a directed import graph with NetworkX and walks reverse dependencies (depth 1–3) to flag critical paths like Auth and Payments.",
+              title: "Check contracts & callers",
+              desc: "Finds renamed API fields, removed exports, and downstream files that import the modified module.",
             },
             {
               step: "03",
-              icon: Gauge,
-              title: "Score, test & route safely",
-              desc: "Applies the 6-factor engine + 3 guardrails, recommends exact tests and non-author reviewers, and outputs a concrete rollout path.",
+              icon: Users,
+              title: "Score & suggest next steps",
+              desc: "Computes the 0–100 score, highlights tests to run, suggests reviewers, and writes a clear summary.",
             },
           ].map((item, idx) => {
             const Icon = item.icon;
@@ -898,28 +491,6 @@ export default function Home({ t, demos, onAnalyze, error }) {
             );
           })}
         </div>
-
-        {/* 9-Module Pipeline Strip */}
-        <div className={`br-glass br-reveal mt-6 flex flex-wrap items-center justify-center gap-2 rounded-[12px] px-5 py-3.5 text-[11.5px] font-medium text-slate-300 ${stepsInView ? "is-visible" : ""}`}>
-          {[
-            "PR Fetcher",
-            "Diff Parser",
-            "Contract Detector",
-            "Dependency Graph",
-            "History Analyzer",
-            "Risk Engine",
-            "Test Recommender",
-            "Reviewer Finder",
-            "AI Explainer",
-          ].map((mod, idx) => (
-            <span key={mod} className="inline-flex items-center gap-2">
-              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-slate-200">
-                {mod}
-              </span>
-              {idx < 8 && <span className="text-slate-600">→</span>}
-            </span>
-          ))}
-        </div>
       </section>
 
       {/* ── 8. WHO IS IT FOR? ───────────────────────────────────────── */}
@@ -935,7 +506,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
         <FaqSection />
       </div>
 
-      {/* ── 11. FINAL CTA & UPGRADED FOOTER ─────────────────────────── */}
+      {/* ── 11. FINAL CTA & FOOTER ──────────────────────────────────── */}
       <section ref={ctaRef} className="relative mx-auto max-w-[1160px] px-5 pb-16">
         <div
           className={`br-glass br-reveal flex flex-col items-center justify-between gap-6 rounded-[18px] px-6 py-10 text-center sm:flex-row sm:px-10 sm:text-left ${ctaInView ? "is-visible" : ""}`}
@@ -953,7 +524,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
               Know what breaks before you click merge.
             </h2>
             <p className="mt-1.5 text-[14px] text-slate-400">
-              Launch the #418 demo report instantly — zero login needed for public GitHub repositories.
+              Open the #418 sample report in one click — no login required for public repositories.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -962,7 +533,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
               onClick={() => onAnalyze("https://github.com/acme-pay/auth-service/pull/418")}
               className="group inline-flex cursor-pointer items-center gap-2 rounded-[10px] bg-white px-5 py-2.5 text-[14px] font-semibold text-slate-950 transition-colors hover:bg-slate-200"
             >
-              <span>Launch #418 Demo</span>
+              <span>Try Sample PR #418</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
             <a
@@ -987,14 +558,14 @@ export default function Home({ t, demos, onAnalyze, error }) {
                 <span>BlastRadius</span>
               </div>
               <p className="mt-2 leading-relaxed text-slate-400">
-                Pre-merge pull request risk analysis powered by deterministic Python scoring and reverse dependency graphs.
+                Pre-merge pull request risk analysis showing what could break before your code hits production.
               </p>
             </div>
 
             <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[12.5px] text-slate-300" aria-label="Footer navigation">
               <a href="#why" className="transition-colors hover:text-white">Why BlastRadius</a>
               <a href="#detects" className="transition-colors hover:text-white">Detections</a>
-              <a href="#scoring" className="transition-colors hover:text-white">Scoring</a>
+              <a href="#scoring" className="transition-colors hover:text-white">Risk Levels</a>
               <a href="#how-it-works" className="transition-colors hover:text-white">How It Works</a>
               <a href="#architecture" className="transition-colors hover:text-white">Architecture</a>
               <a href="#trust" className="transition-colors hover:text-white">Trust</a>
@@ -1010,17 +581,14 @@ export default function Home({ t, demos, onAnalyze, error }) {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Layers className="h-3.5 w-3.5 text-slate-400" />
-                JS/TS &amp; Python supported
+                JavaScript, TypeScript &amp; Python
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Activity className="h-3.5 w-3.5 text-sky-400" />
-                PR URL + commit SHA caching
+                Repeat checks cached automatically
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Benchmark metrics: seeded 100-PR JS/Python cohort (70/30 split)
-            </span>
+            <span>Built with React + Python FastAPI</span>
           </div>
         </footer>
       </section>
