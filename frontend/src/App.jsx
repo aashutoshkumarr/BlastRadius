@@ -96,7 +96,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#111827]">
+    <div
+      className="min-h-screen transition-colors duration-300"
+      style={{
+        background: mode === "home" ? "#060913" : "#f4f6fa",
+        color: mode === "home" ? "#f8fafc" : "#111827",
+      }}
+    >
       <TopBar
         t={COPY}
         mode={mode}
