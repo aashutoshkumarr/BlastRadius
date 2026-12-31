@@ -1,7 +1,11 @@
 # BlastRadius
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-blastradius--live.vercel.app-1d4ed8?style=flat-square&logo=vercel)](https://blastradius-live.vercel.app)
+
 **Merge karne se pehle batao, kya tootega.**  
 *Predict merge risk and downstream blast radius before a Pull Request breaks production.*
+
+> **Try it live:** [https://blastradius-live.vercel.app](https://blastradius-live.vercel.app) — click `#418` for an instant demo report (no login required).
 
 ![BlastRadius Report Preview](docs/report-preview.png)
 
@@ -19,8 +23,8 @@ BlastRadius surfaces all of this **before merge** — from a single PR link.
 
 ```mermaid
 flowchart LR
-  U[User / GitHub PR] --> FE["React + Tailwind (Vercel)"]
-  FE --> API["Python FastAPI (Render)"]
+  U[User / GitHub PR] --> FE["React + Tailwind (Vercel Services)"]
+  FE --> API["Python FastAPI (Vercel Services)"]
   API --> CACHE["PR URL + Commit SHA Cache"]
   CACHE --> GH["GitHub API (Diff, Files, Commits)"]
   GH --> ENG["Diff Parser · Contract Detector · NetworkX Graph · History · Risk Engine"]
@@ -81,12 +85,21 @@ flowchart LR
 - Commit-message bug history detection is heuristic (some bugs may be missed or misclassified)
 - Initial support targets **JavaScript/TypeScript and Python** repositories
 
-## Deployment (5 Minutes — Free Tier)
+## Deployment
 
+### Option A — Single-URL Deploy on Vercel Services (Active)
+This repo ships both **React + Vite** (`frontend/`) and **Python FastAPI** (`backend/`) under one URL using [vercel.json](vercel.json) (`Vercel Services`, currently in Beta):
+- **Live URL:** [https://blastradius-live.vercel.app](https://blastradius-live.vercel.app)
+- **Optional Environment Variables** (Project Settings → Environment Variables):
+  - `MONGO_URI` (or `MONGODB_URL`) — MongoDB Atlas M0 connection string *(falls back to ephemeral `/tmp/blastradius_data` JSON when unset)*
+  - `GITHUB_TOKEN` — raises GitHub API limit from `60/hr` to `5,000/hr`
+  - `GEMINI_API_KEY` — enables live Gemini explanations *(falls back to template explainer when unset)*
+  - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` — enables private-repo OAuth & auto PR comments
+
+### Option B — Split Deploy (Render + Vercel)
 1. **Database (MongoDB Atlas M0):** Create a free cluster, copy `MONGO_URI`.
-2. **Backend (Render):** Connect repo → Blueprint uses [render.yaml](render.yaml) (`rootDir: backend`, `startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Add `MONGO_URI` and optional `GEMINI_API_KEY`, `GITHUB_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`.
-3. **Frontend (Vercel):** Import repo → Root Directory `frontend` → set `VITE_API_URL` to your Render backend URL ([vercel.json](frontend/vercel.json) already included).
-4. Set `FRONTEND_URL` and `CORS_ORIGINS` on Render to your live Vercel URL.
+2. **Backend (Render):** Connect repo → Blueprint uses [render.yaml](render.yaml) (`rootDir: backend`, `startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Add `MONGO_URI`, `FRONTEND_URL`, `CORS_ORIGINS`, and optional keys above.
+3. **Frontend (Vercel):** Import `frontend` as Root Directory and set `VITE_API_URL` to your Render backend URL.
 
 ## Run Locally
 
