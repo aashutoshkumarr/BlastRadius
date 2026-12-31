@@ -137,6 +137,7 @@ export default function App() {
   const [mdOpen, setMdOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("sec-verdict");
   const [toast, setToast] = useState("");
   const [authStatus, setAuthStatus] = useState({ connected: false, user: null, oauth_configured: false });
 
@@ -305,6 +306,37 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleSelectSection = (sectionId) => {
+    setActiveSection(sectionId);
+    const scrollToTarget = () => {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    if (report && view === "report" && mode === "workspace") {
+      scrollToTarget();
+      return;
+    }
+
+    if (report) {
+      navigate("workspace", "report", report.report_id, false);
+      window.setTimeout(scrollToTarget, 120);
+      return;
+    }
+
+    // No active report yet: open the latest saved report, or #418 sample PR
+    const latest = historyData?.reports?.[0];
+    if (latest?.report_id) {
+      openSavedReport(latest.report_id, latest.url).then(() => {
+        window.setTimeout(scrollToTarget, 220);
+      });
+    } else {
+      runAnalyze("https://github.com/acme-pay/auth-service/pull/418", false).then(() => {
+        window.setTimeout(scrollToTarget, 260);
+      });
+    }
+  };
+
   const reports = historyData?.reports || [];
   const highCount = reports.filter((r) => r.tier === "high").length;
 
@@ -343,10 +375,12 @@ export default function App() {
         <div className="flex">
           <Sidebar
             activeView="analyze"
+            activeSection={activeSection}
             onSelect={handleSidebarSelect}
+            onSelectSection={handleSelectSection}
             highCount={highCount}
             totalCount={reports.length}
-            hasReport={Boolean(report)}
+            report={report}
             openMobile={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
             storageMode={historyData?.storage}
@@ -359,10 +393,12 @@ export default function App() {
         <div className="flex">
           <Sidebar
             activeView={view}
+            activeSection={activeSection}
             onSelect={handleSidebarSelect}
+            onSelectSection={handleSelectSection}
             highCount={highCount}
             totalCount={reports.length}
-            hasReport={Boolean(report)}
+            report={report}
             openMobile={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
             storageMode={historyData?.storage}

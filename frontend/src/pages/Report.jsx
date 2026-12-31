@@ -189,7 +189,8 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
           <div className="flex min-w-0 flex-col gap-6">
             {/* 1. Verdict Banner */}
             <div
-              className="rounded-[14px] border px-5 py-4 backdrop-blur-md"
+              id="sec-verdict"
+              className="scroll-mt-20 rounded-[14px] border px-5 py-4 backdrop-blur-md"
               style={{ background: tc.bg, borderColor: tc.border }}
             >
               <div className="flex items-center gap-2.5">
@@ -199,17 +200,28 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
                 </p>
               </div>
               {hasContractAlert && (
-                <div className="mt-3 flex items-center gap-2 border-t border-rose-500/25 pt-3 text-[13.5px] font-medium text-rose-200">
+                <div
+                  id="sec-contract"
+                  className="mt-3 flex scroll-mt-20 items-center gap-2 border-t border-rose-500/25 pt-3 text-[13.5px] font-medium text-rose-200"
+                >
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>
                     Contract break detected: <strong>{pick(report.contract.summary)}</strong> (minimum score 66)
                   </span>
                 </div>
               )}
+              {!hasContractAlert && (
+                <div
+                  id="sec-contract"
+                  className="mt-3 flex scroll-mt-20 items-center gap-2 border-t border-white/10 pt-3 text-[13px] text-emerald-300"
+                >
+                  <span>No public API, export, or schema contract break detected.</span>
+                </div>
+              )}
             </div>
 
             {/* 2. Summary + Recommended Rollout Path */}
-            <section className="br-glass space-y-4 rounded-[14px] p-5">
+            <section id="sec-summary" className="br-glass scroll-mt-20 space-y-4 rounded-[14px] p-5">
               <div>
                 <h2 className="mb-1.5 text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
                   {t.reasonHeading}
@@ -240,17 +252,21 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
 
             {/* 3. Impact Map */}
             {Array.isArray(report.nodes) && report.nodes.length > 0 && (
-              <Graph
-                report={report}
-                selectedNodeId={selectedNodeId}
-                setSelectedNodeId={setSelectedNodeId}
-                t={t}
-              />
+              <div id="sec-map" className="scroll-mt-20">
+                <Graph
+                  report={report}
+                  selectedNodeId={selectedNodeId}
+                  setSelectedNodeId={setSelectedNodeId}
+                  t={t}
+                />
+              </div>
             )}
 
             {/* 4. What Could Break */}
             {Array.isArray(report.breaks) && report.breaks.length > 0 && (
-              <Table breaks={report.breaks} t={t} onSelectNode={setSelectedNodeId} />
+              <div id="sec-breaks" className="scroll-mt-20">
+                <Table breaks={report.breaks} t={t} onSelectNode={setSelectedNodeId} />
+              </div>
             )}
 
             {/* 5. Changed Files List */}
@@ -332,7 +348,7 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
             <RiskMeter score={report.score} tier={report.tier} label={t.riskScoreLabel} />
 
             {/* Score breakdown — ALL 6 factors */}
-            <section className="br-glass rounded-[14px] p-5">
+            <section id="sec-breakdown" className="br-glass scroll-mt-20 rounded-[14px] p-5">
               <h2 className="mb-4 text-[14px] font-semibold text-white">{t.scoreWhyHeading}</h2>
               <div className="flex flex-col gap-4">
                 {report.factors.map((f, idx) => {
@@ -362,10 +378,12 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
               </div>
             </section>
 
-            <TestList report={report} t={t} onCopy={onCopy} />
+            <div id="sec-tests" className="scroll-mt-20">
+              <TestList report={report} t={t} onCopy={onCopy} />
+            </div>
 
             {Array.isArray(report.reviewers) && report.reviewers.length > 0 && (
-              <section className="br-glass rounded-[14px] p-5">
+              <section id="sec-reviewers" className="br-glass scroll-mt-20 rounded-[14px] p-5">
                 <h2 className="mb-3.5 text-[14px] font-semibold text-white">{t.reviewerHeading}</h2>
                 <div className="flex flex-col divide-y divide-white/10">
                   {report.reviewers.slice(0, 2).map((rev, idx) => (
