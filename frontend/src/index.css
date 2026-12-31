@@ -230,26 +230,42 @@
   to { transform: translateX(-50%); }
 }
 
-/* Scroll reveal choreography */
+/* Scroll reveal choreography (GPU-only transform + opacity, smooth spring settle) */
 .br-reveal {
   opacity: 0;
-  transform: translateY(28px);
-  filter: blur(4px);
+  transform: translate3d(0, 34px, 0) scale(0.975);
   transition:
-    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
 }
 
 .br-reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
-  filter: blur(0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
-.br-reveal-d1 { transition-delay: 80ms; }
-.br-reveal-d2 { transition-delay: 160ms; }
-.br-reveal-d3 { transition-delay: 240ms; }
+.br-reveal-d1 { transition-delay: 90ms; }
+.br-reveal-d2 { transition-delay: 180ms; }
+.br-reveal-d3 { transition-delay: 270ms; }
+
+/* Horizontal section divider line sweep */
+.br-divider-sweep {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.55) 50%, transparent 100%);
+  transform: scaleX(0);
+  opacity: 0;
+  transform-origin: center;
+  transition:
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 700ms ease;
+}
+
+.br-reveal.is-visible .br-divider-sweep,
+.br-divider-sweep.is-visible {
+  transform: scaleX(1);
+  opacity: 1;
+}
 
 /* Hero entrance */
 .br-fade-up {
@@ -341,6 +357,11 @@
     opacity: 1;
     transform: none;
     filter: none;
+    transition: none;
+  }
+  .br-divider-sweep {
+    transform: scaleX(1);
+    opacity: 1;
     transition: none;
   }
   .br-glass-hover:hover {

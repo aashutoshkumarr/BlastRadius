@@ -23,6 +23,7 @@ import {
   WhoIsItForSection,
   WhyBlastRadiusSection,
 } from "../components/HomeSections";
+import ScrollEffectsChrome from "../components/ScrollEffectsChrome";
 
 const PR_URL_RE = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+\/?$/i;
 
@@ -184,7 +185,14 @@ export default function Home({ t, onAnalyze, error }) {
   };
 
   const shownError = localError || error;
-  const orbShiftY = Math.min(220, scrollY * 0.28);
+  // Continuous scroll-linked GPU parallax (gentle hero depth recede + ambient orb drift)
+  const heroProgress = Math.min(1, Math.max(0, scrollY / 580));
+  const heroTranslateY = (heroProgress * 44).toFixed(1);
+  const heroScale = (1 - heroProgress * 0.045).toFixed(3);
+  const heroOpacity = (1 - heroProgress * 0.55).toFixed(3);
+  const orbTopShift = (scrollY * 0.16).toFixed(1);
+  const orbMidShift = (scrollY * 0.09).toFixed(1);
+  const orbLowShift = (scrollY * -0.05).toFixed(1);
 
   return (
     <main className="br-dark-stage relative min-h-screen overflow-x-clip text-slate-100">
@@ -195,25 +203,46 @@ export default function Home({ t, onAnalyze, error }) {
         aria-hidden="true"
       />
 
-      {/* Ambient floating aurora orbs (EXACT preserved dark obsidian + blue/rose theme) */}
+      <ScrollEffectsChrome scrollY={scrollY} />
+
+      {/* Ambient floating aurora orbs with continuous full-page scroll parallax */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
           className="br-aurora-orb -top-24 left-[12%] h-[420px] w-[420px] bg-blue-600/25"
-          style={{ marginTop: `${orbShiftY}px` }}
+          style={{ translate: `0 ${orbTopShift}px` }}
         />
         <div
           className="br-aurora-orb br-aurora-orb-b top-[140px] right-[6%] h-[360px] w-[360px] bg-rose-600/18"
-          style={{ marginTop: `${orbShiftY * 0.7}px` }}
+          style={{ translate: `0 ${orbMidShift}px` }}
         />
-        <div className="br-aurora-orb br-aurora-orb-c top-[640px] left-[32%] h-[440px] w-[520px] bg-cyan-500/12" />
         <div
-          className="br-grid-lines absolute inset-x-0 top-0 h-[820px]"
-          style={{ transform: `translateY(${scrollY * 0.12}px)` }}
+          className="br-aurora-orb br-aurora-orb-c top-[900px] left-[28%] h-[460px] w-[540px] bg-cyan-500/12"
+          style={{ translate: `0 ${orbMidShift}px` }}
+        />
+        <div
+          className="br-aurora-orb top-[2100px] right-[10%] h-[440px] w-[440px] bg-indigo-600/16"
+          style={{ translate: `0 ${orbLowShift}px` }}
+        />
+        <div
+          className="br-aurora-orb br-aurora-orb-b bottom-[180px] left-[8%] h-[380px] w-[380px] bg-blue-500/14"
+        />
+        <div
+          className="br-grid-lines absolute inset-x-0 top-0 h-[860px]"
+          style={{ transform: `translate3d(0, ${(scrollY * 0.14).toFixed(1)}px, 0)` }}
         />
       </div>
 
-      {/* ── 1. HERO SECTION ─────────────────────────────────────────── */}
-      <section className="relative mx-auto flex max-w-[1160px] flex-col items-center px-5 pb-16 pt-16 text-center sm:pt-24">
+      {/* ── 1. HERO SECTION (Recedes smoothly on scroll) ────────────── */}
+      <section
+        id="hero"
+        className="relative mx-auto flex max-w-[1160px] flex-col items-center px-5 pb-16 pt-16 text-center sm:pt-24"
+        style={{
+          transform: `translate3d(0, ${heroTranslateY}px, 0) scale(${heroScale})`,
+          opacity: heroOpacity,
+          transformOrigin: "center top",
+          willChange: "transform, opacity",
+        }}
+      >
         <div className="br-fade-up br-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-slate-200">
           <span className="br-live-dot h-2 w-2 rounded-full bg-emerald-400" />
           <span>Pre-Merge Pull Request Risk Checker</span>
@@ -319,9 +348,11 @@ export default function Home({ t, onAnalyze, error }) {
 
       {/* ── 2. WHAT EVERY REPORT GIVES YOU (Replaces cryptic ticker & ML strip) ── */}
       <section
+        id="inside-report"
         ref={highlightsRef}
         className="relative border-y border-white/10 bg-slate-950/55 py-14 backdrop-blur-md"
       >
+        <div className={`br-divider-sweep absolute inset-x-0 top-0 ${highlightsInView ? "is-visible" : ""}`} aria-hidden="true" />
         <div className="mx-auto max-w-[1160px] px-5">
           <div className={`br-reveal mb-8 text-center ${highlightsInView ? "is-visible" : ""}`}>
             <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
@@ -494,7 +525,9 @@ export default function Home({ t, onAnalyze, error }) {
       </section>
 
       {/* ── 8. WHO IS IT FOR? ───────────────────────────────────────── */}
-      <WhoIsItForSection />
+      <div id="teams">
+        <WhoIsItForSection />
+      </div>
 
       {/* ── 9. TRUST & TRANSPARENCY ─────────────────────────────────── */}
       <div id="trust">
@@ -508,6 +541,7 @@ export default function Home({ t, onAnalyze, error }) {
 
       {/* ── 11. FINAL CTA & FOOTER ──────────────────────────────────── */}
       <section ref={ctaRef} className="relative mx-auto max-w-[1160px] px-5 pb-16">
+        <div className={`br-divider-sweep mb-12 ${ctaInView ? "is-visible" : ""}`} aria-hidden="true" />
         <div
           className={`br-glass br-reveal flex flex-col items-center justify-between gap-6 rounded-[18px] px-6 py-10 text-center sm:flex-row sm:px-10 sm:text-left ${ctaInView ? "is-visible" : ""}`}
           style={{
