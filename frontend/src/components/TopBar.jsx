@@ -1,4 +1,4 @@
-import { Github } from "lucide-react";
+import { Github, Menu } from "lucide-react";
 
 export default function TopBar({
   t,
@@ -6,6 +6,8 @@ export default function TopBar({
   view,
   setView,
   onGoHome,
+  onOpenDashboard,
+  onToggleMobileMenu,
   authStatus,
   onOpenSignIn,
   onDisconnectGithub,
@@ -14,14 +16,25 @@ export default function TopBar({
     <header
       className="sticky top-0 z-40 h-14 border-b transition-colors duration-300"
       style={{
-        background: "rgba(6, 9, 19, 0.78)",
+        background: "rgba(6, 9, 19, 0.82)",
         borderColor: "rgba(148, 163, 184, 0.14)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
       }}
     >
-      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-4 px-5">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-5">
+        <div className="flex items-center gap-4">
+          {mode === "workspace" && (
+            <button
+              type="button"
+              onClick={onToggleMobileMenu}
+              aria-label="Open workspace menu"
+              className="grid h-8 w-8 cursor-pointer place-items-center rounded-md text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+            >
+              <Menu className="h-4.5 w-4.5" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onGoHome}
@@ -34,11 +47,23 @@ export default function TopBar({
             <span>BlastRadius</span>
           </button>
 
-          {mode !== "home" && (
-            <nav className="hidden items-center gap-1 sm:flex" aria-label="Workspace navigation">
+          {mode === "home" && (
+            <button
+              type="button"
+              onClick={onOpenDashboard}
+              className="hidden cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white sm:inline-flex"
+            >
+              Dashboard
+            </button>
+          )}
+
+          {mode === "workspace" && (
+            <nav className="hidden items-center gap-1 sm:flex lg:hidden" aria-label="Workspace navigation">
               {[
-                { id: "report", label: t.navReport },
-                { id: "history", label: t.navHistory },
+                { id: "dashboard", label: "Dashboard" },
+                { id: "history", label: "Reports" },
+                { id: "validation", label: "Validation" },
+                { id: "settings", label: "Settings" },
               ].map((item) => {
                 const active = view === item.id;
                 return (

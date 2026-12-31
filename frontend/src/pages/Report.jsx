@@ -138,7 +138,7 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
         </div>
 
         {/* Crisp 4-Card Executive Summary Strip */}
-        <div className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             { icon: Activity, label: "Risk Score", value: `${report.score} / 100`, color: tc.text },
             { icon: FileCode2, label: "Files Changed", value: `${fileCount}`, color: "#f8fafc" },
@@ -160,6 +160,27 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
               </div>
             );
           })}
+        </div>
+
+        {/* Real 10-Step Pipeline Trace Strip */}
+        <div className="br-glass mb-7 flex flex-wrap items-center gap-2 rounded-[10px] px-4 py-2.5 text-[11.5px] text-slate-300">
+          <span className="mr-1 font-semibold tracking-wider text-sky-400 uppercase">Pipeline:</span>
+          {[
+            report.cache_hit ? "Cache Hit (URL + SHA)" : report.source === "demo" ? "Sample PR Fixture" : "GitHub API Fetch",
+            "Diff & Contract",
+            report.graph_cached ? "Graph (Cached)" : "Graph (NetworkX)",
+            report.history?.history_unavailable ? "History (Unavailable)" : "History (60d)",
+            "Risk Engine",
+            report.ai_mode === "ai" ? "Gemini Summary" : "Rule Summary",
+            report.storage_mode === "mongodb" ? "Saved (MongoDB)" : "Saved (Local JSON)",
+          ].map((stage, i) => (
+            <span key={stage} className="inline-flex items-center gap-2">
+              <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-slate-200">
+                {stage}
+              </span>
+              {i < 6 && <span className="text-slate-600">→</span>}
+            </span>
+          ))}
         </div>
 
         {/* Main 2-Column Workspace Layout */}
