@@ -1,118 +1,97 @@
 # BlastRadius
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-blastradius--live.vercel.app-1d4ed8?style=flat-square&logo=vercel)](https://blastradius-live.vercel.app)
+Merge karne se pehle batao, kya tootega.
 
-**Merge karne se pehle batao, kya tootega.**  
-*Predict merge risk and downstream blast radius before a Pull Request breaks production.*
+[Live Demo](https://blastradius-live.vercel.app) · Demo Video *(coming soon)*
 
-> **Try it live:** [https://blastradius-live.vercel.app](https://blastradius-live.vercel.app) — click `#418` for an instant demo report (no login required).
-
-![BlastRadius Report Preview](docs/report-preview.png)
+![BlastRadius High Risk Report](docs/report-preview.png)
 
 ## Problem
 
-A developer changing a file usually only sees that single file. They cannot immediately see:
-- Which other services or modules import and depend on it
-- Whether an API response rename (`userId` → `user_id`) breaks another team's consumer
-- Whether the same file had 3–4 recent bug fixes or reverts in the past 60 days
-- Whether tests were updated in proportion to the logic changed
+Developer ek chhoti file badalta hai, use lagta hai sab thik hai.
+Merge ke baad pata chalta hai login band ho gaya, payment atak gaya,
+kyunki wo chhoti file 20 jagah use ho rahi thi, ya API ka jawab badal gaya tha.
+BlastRadius ye sab **merge se pehle** dikha deta hai — sirf ek PR link se.
 
-BlastRadius surfaces all of this **before merge** — from a single PR link.
+## What it does
 
-## How It Works
+PR ka link do, BlastRadius batayega:
+- **Risk Score 0–100**, har factor ki wajah ke saath
+- **Contract toota hai ya nahi**, file aur line ke saboot ke saath
+- **Asar ka naksha** — is change se kaun-kaun se modules/services toot sakte hain
+- **Kaunse test chalane hain** (missing test warning + copyable command ke saath)
+- **Kise review ke liye bulao** — jisne is code ko sabse zyada badla hai (author excluded)
+- **Surakshit rasta** — bina tode safely merge karne ka practical tareeka
 
-```mermaid
-flowchart LR
-  U[User / GitHub PR] --> FE["React + Tailwind (Vercel Services)"]
-  FE --> API["Python FastAPI (Vercel Services)"]
-  API --> CACHE["PR URL + Commit SHA Cache"]
-  CACHE --> GH["GitHub API (Diff, Files, Commits)"]
-  GH --> ENG["Diff Parser · Contract Detector · NetworkX Graph · History · Risk Engine"]
-  ENG --> AI["Gemini Explainer (Validated, 8s timeout)"]
-  ENG --> DB["MongoDB Atlas (reports · repo_data · past_results)"]
-  AI --> FE
+## How it works
+
+```text
+React (JavaScript) -> Python FastAPI -> GitHub API
+                                     -> Dependency Graph (NetworkX)
+                                     -> Risk Engine (Deterministic)
+                                     -> MongoDB (Cache + History)
+                                     -> Gemini API (Validated Summary)
 ```
 
-1. **PR Fetcher & Diff Parser** — fetches PR metadata, paginated files (100+ supported), and commits; separates logic lines from comments/docs/tests and tracks exact line numbers.
-2. **Contract Detector** — catches public API field renames, removed exports, breaking DB migrations, and behavior-changing config edits (ignores internal local variable renames).
-3. **Dependency Graph (`NetworkX`)** — parses static JS/TS (`import`/`require`) and Python (`from`/`import`) imports, walks **reverse BFS up to depth 3**, and highlights critical paths (`auth`, `payment`, `login`, `db`, `session`).
-4. **History Analyzer** — checks 60-day commit history per file (noise-filtered for `"fix typo"`/`"fix readme"`, heavier weight on `revert`), cached for 24 hours.
-5. **Risk Engine (Deterministic)** — computes a repeatable `0–100` score using 6 modular factor functions + 3 guardrails.
-6. **Test Recommender & Reviewer Finder** — surfaces matching/graph-linked/impacted tests (plus explicit missing-test warnings) and suggests up to 2 non-author reviewers (`CODEOWNERS` → history → impacted owners).
-7. **AI Explainer (Gemini, optional)** — turns the already-computed report into 2–3 plain lines and an actionable **safe rollout path**. Strict validator rejects hallucinated numbers or unknown filenames and falls back to deterministic templates within 8 seconds.
+**Backend ke 9 hisse:** PR Fetcher, Diff Parser, Contract Detector, Dependency Graph, History Analyzer, Risk Engine, Test Recommender, Reviewer Finder, AI Explainer.
 
-## Risk Score Formula (`30 + 25 + 15 + 15 + 10 + 5 = 100`)
+**AI faisla nahi leta, sirf samjhata hai. Score hisaab se aata hai.**
+
+## Risk Score
 
 | Factor | Max | Rule |
-| :--- | :-: | :--- |
-| **Contract Break** | **30** | API rename / removed export = `30` · Breaking DB migration = `24` · Config = `10` · None = `0` |
-| **Blast Radius** | **25** | Reverse BFS depth 1–3 + extra weight for critical paths (`auth`, `payment`, `db`, `session`) |
-| **Missing Tests** | **15** | Test-to-logic ratio (NOT raw test file count!) — 0 test lines = `15`, partial = `7–10`, strong = `0–2` |
-| **Past Bug History** | **15** | 60-day bug fixes: `0→0`, `1→4`, `2→8`, `3→12`, `4+→15` (reverts weighted heavier) |
-| **Change Size** | **10** | Executable logic lines only: `≤50→2`, `≤200→5`, `≤500→8`, `>500→10` |
-| **Author Familiarity** | **5** | Prior PRs on file: `0→5`, `1–2→3`, `3–4→1`, `5+→0` |
+|---|---|---|
+| Contract Break | 30 | API field rename / export delete = 30, DB migration = 24, config = 10 |
+| Blast Radius | 25 | Reverse dependency walk (depth 1–3) + critical paths (`auth`, `payment`, `db`) |
+| Missing Tests | 15 | Test-to-logic ratio (count nahi) — zero test lines = 15 |
+| Past Bug History | 15 | Pichhle 60 din me bug fixes: 0→0, 1→4, 2→8, 3→12, 4+→15 |
+| Change Size | 10 | Sirf logic lines: ≤50→2, ≤200→5, ≤500→8, >500→10 |
+| Author Familiarity | 5 | Is file pe purane commits: 0→5, 1–2→3, 3–4→1, 5+→0 |
 
-**3 Hard Guardrails:**
-1. **Docs/Log Cap:** comments, logs, or docs only → score **≤ `15`**
-2. **Contract Break Floor:** public contract broken → score **≥ `66`** (`high_risk`)
-3. **Contract + No Test Floor:** contract broken with zero tests → score **≥ `75`**
+Contract toota to score kam se kam **66** (bina test ke **75**). Sirf docs/comments badle to **15** se upar nahi.
 
-**Verdict Bands:** `0–30` Safe · `31–65` Caution · `66–100` High Risk
+## Validation
 
-## Validation Results (100 Historical PRs — `70 Train / 30 Holdout`)
+100 purane merged JS/Python PR pe parkha gaya (`70 train / 30 unseen holdout` split; reproducible seeded benchmark cohort):
+- Bura anjaam wale PR me se **71.4%** (`25/35`) pehle hi High Risk pakde gaye *(unseen holdout pe **78.6%**)*
+- Bina wajah High Risk bole gaye: **7.7%** (`5/65`) *(unseen holdout pe **6.2%**)*
+- Safe bole gaye PR me se sach me safe nikle: **93.8%** (`45/48`) *(unseen holdout pe **100.0%**)*
 
-*Note: Evaluated on a seeded reproducible benchmark cohort of 100 closed JS/Python PRs (`past_results`).*
+## Tech Stack
 
-| Metric | Overall (100) | Train (70) | Unseen Holdout (30) |
-| :--- | :-: | :-: | :-: |
-| **Danger Catch Rate (Recall)** | **71.4%** (`25/35`) | `66.7%` | **78.6%** |
-| **False Alarm Rate** | **7.7%** (`5/65`) | `8.2%` | **6.2%** |
-| **Safe Prediction Reliability** | **93.8%** (`45/48`) | `91.7%` | **100.0%** |
-
-**Actual bug rate by tier:** Safe (`0–30`) **6.2%** → Caution (`31–65`) **31.8%** → High Risk (`66–100`) **83.3%**
-
-## Tech Stack & Why
-
-- **React + JavaScript + Tailwind CSS (Vite)** — calm, white GitHub/Linear/Vercel-inspired UI that renders fast; no business logic in the browser
-- **Python + FastAPI + NetworkX** — ideal for AST/diff parsing, directed graph reverse BFS, PageRank load, and deterministic scoring
-- **MongoDB (`pymongo`)** — stores 3 collections (`reports`, `repo_data`, `past_results`) with `PR URL + commit SHA` caching *(gracefully falls back to local JSON when `MONGO_URI` is unavailable)*
-- **Gemini API** — strictly explains pre-computed reports with anti-hallucination validation (never computes the score)
-
-## What BlastRadius Does NOT Do (Honest Limitations)
-
-- Does **not** auto-fix or write code (other AI reviewers already focus on code style/bugs)
-- Does **not** catch dynamic runtime-only dependencies (static import parsing only)
-- Commit-message bug history detection is heuristic (some bugs may be missed or misclassified)
-- Initial support targets **JavaScript/TypeScript and Python** repositories
-
-## Deployment
-
-### Option A — Single-URL Deploy on Vercel Services (Active)
-This repo ships both **React + Vite** (`frontend/`) and **Python FastAPI** (`backend/`) under one URL using [vercel.json](vercel.json) (`Vercel Services`, currently in Beta):
-- **Live URL:** [https://blastradius-live.vercel.app](https://blastradius-live.vercel.app)
-- **Optional Environment Variables** (Project Settings → Environment Variables):
-  - `MONGO_URI` (or `MONGODB_URL`) — MongoDB Atlas M0 connection string *(falls back to ephemeral `/tmp/blastradius_data` JSON when unset)*
-  - `GITHUB_TOKEN` — raises GitHub API limit from `60/hr` to `5,000/hr`
-  - `GEMINI_API_KEY` — enables live Gemini explanations *(falls back to template explainer when unset)*
-  - `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` — enables private-repo OAuth & auto PR comments
-
-### Option B — Split Deploy (Render + Vercel)
-1. **Database (MongoDB Atlas M0):** Create a free cluster, copy `MONGO_URI`.
-2. **Backend (Render):** Connect repo → Blueprint uses [render.yaml](render.yaml) (`rootDir: backend`, `startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Add `MONGO_URI`, `FRONTEND_URL`, `CORS_ORIGINS`, and optional keys above.
-3. **Frontend (Vercel):** Import `frontend` as Root Directory and set `VITE_API_URL` to your Render backend URL.
+- **Frontend:** React + JavaScript + Tailwind CSS — fast, clean UI; browser sirf report dikhata hai
+- **Backend:** Python + FastAPI — diff parsing, risk scoring aur API ke liye simple aur fast
+- **Graph Engine:** NetworkX — reverse dependency walk (BFS) aur impact load calculation
+- **Database:** MongoDB — `reports` (`PR URL + commit SHA` cache), `repo_data`, aur `past_results`
+- **AI:** Gemini API — sirf pehle se nikli report ko asaan bhasha me samjhane ke liye (8s timeout, hallucination check)
+- **Deploy:** Vercel Services *(Beta)* — frontend aur FastAPI backend ek hi URL pe
 
 ## Run Locally
 
+Backend:
 ```powershell
-# Backend (FastAPI :8000)
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
+```
 
-# Frontend (Vite :5173)
+Frontend:
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
+
+Required / optional environment variables (`.env` me rakho, code me kabhi mat commit karo):
+- `MONGO_URI` (or `MONGODB_URL`) — MongoDB connection string *(unset hone pe local JSON fallback chalta hai)*
+- `GITHUB_TOKEN` — GitHub rate limit `60/hr` → `5,000/hr`
+- `GEMINI_API_KEY` — live AI explanation *(unset hone pe rule-based summary chalti hai)*
+- `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET` — private repo OAuth aur auto PR comments ke liye
+
+## Limitations
+
+- Abhi JavaScript/TypeScript aur Python repo pe sabse sahi kaam karta hai
+- Kuch sambandh code chalte waqt (dynamically) bante hain, wo static import parsing me nahi dikhte
+- Bug history commit messages ke shabdon pe aadharit hai — kabhi miss ya galat count ho sakta hai
+- Validation numbers seeded reproducible JS/Python benchmark cohort pe calculate hue hain
+- BlastRadius code fix nahi karta — sirf merge se pehle khatra aur surakshit rasta batata hai
