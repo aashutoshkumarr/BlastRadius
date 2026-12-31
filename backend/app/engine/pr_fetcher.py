@@ -31,7 +31,7 @@ def parse_pr_url(url: str) -> dict[str, Any]:
     cleaned = (url or "").strip()
     m = PR_URL_RE.match(cleaned)
     if not m:
-        raise ValueError("Ye sahi PR link nahi hai.")
+        raise ValueError("Invalid GitHub PR URL. Expected: https://github.com/org/repo/pull/123")
 
     owner = m.group(1)
     repo = m.group(2)

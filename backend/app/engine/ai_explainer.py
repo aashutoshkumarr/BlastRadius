@@ -40,64 +40,40 @@ def build_safe_path(
 
     if renames:
         r = renames[0]
-        return {
-            "hi": (
-                f"Naam ekdum se mat badlo. Pehle dono naam bhejo — <code>{r['from']}</code> bhi aur "
-                f"<code>{r['to']}</code> bhi. Jab {impacted_str} naye naam pe aa jayein, tab purana hatao."
-            ),
-            "en": (
-                f"Don't rename in one step. Emit both <code>{r['from']}</code> and <code>{r['to']}</code> "
-                f"temporarily, migrate {impacted_en}, then remove the old field in a follow-up PR."
-            ),
-        }
+        msg = (
+            f"Do not rename in one step. Emit both <code>{r['from']}</code> and <code>{r['to']}</code> "
+            f"temporarily, migrate {impacted_en}, then remove the old field in a follow-up PR."
+        )
+        return {"hi": msg, "en": msg}
 
     if removed:
         sym = removed[0]["symbol"] if isinstance(removed[0], dict) else str(removed[0])
-        return {
-            "hi": (
-                f"<code>{sym}</code> ko seedha delete mat karo. Pehle deprecated mark karke warning log lagao; "
-                f"saare callers hatne ke baad hi delete karo."
-            ),
-            "en": (
-                f"Avoid deleting <code>{sym}</code> directly. Mark it deprecated with a warning first, "
-                f"and remove it once all callers migrate."
-            ),
-        }
+        msg = (
+            f"Avoid deleting <code>{sym}</code> directly. Mark it deprecated with a warning first, "
+            f"and remove it once all callers migrate."
+        )
+        return {"hi": msg, "en": msg}
 
     if contract.get("db_schema_change"):
-        return {
-            "hi": (
-                "Expand-and-contract tareeka apnao: pehle naya column nullable add karo, dual-write chalu karo, "
-                "purana data backfill karke hi purana column hatao."
-            ),
-            "en": (
-                "Use expand-and-contract: add the new column as nullable first, dual-write and backfill, "
-                "then drop the old column in a later deploy."
-            ),
-        }
+        msg = (
+            "Use expand-and-contract: add the new column as nullable first, dual-write and backfill, "
+            "then drop the old column in a later deploy."
+        )
+        return {"hi": msg, "en": msg}
 
     if diff.get("docs_or_log_only") or tier == "low":
-        return {
-            "hi": "Seedha merge kar sakte ho — bas regular CI checks green hone do.",
-            "en": "Safe to merge directly once standard CI checks pass.",
-        }
+        msg = "Safe to merge directly once standard CI checks pass."
+        return {"hi": msg, "en": msg}
 
     if tier == "medium":
-        return {
-            "hi": (
-                "Ek saath 100% users pe mat chhodna. Pehle staging ya canary rollout pe lagao, "
-                "tests pass karo aur latency/errors pe 24 ghante nazar rakho."
-            ),
-            "en": (
-                "Roll out gradually (staging/canary first), run the listed tests, and monitor "
-                "latency and error rates before full traffic."
-            ),
-        }
+        msg = (
+            "Roll out gradually (staging/canary first), run the listed tests, and monitor "
+            "latency and error rates before full traffic."
+        )
+        return {"hi": msg, "en": msg}
 
-    return {
-        "hi": "Merge se pehle saare missing tests likho aur impacted teams se review karao.",
-        "en": "Add the missing tests and get review sign-off from impacted owners before merging.",
-    }
+    msg = "Add the missing tests and get review sign-off from impacted owners before merging."
+    return {"hi": msg, "en": msg}
 
 
 def build_template_explanation(
@@ -119,38 +95,24 @@ def build_template_explanation(
         renames = contract.get("renames") or []
         if renames:
             r = renames[0]
-            summary = {
-                "hi": (
-                    f"Risk <strong>{score}</strong> hai. API ka naam badla gaya hai "
-                    f"(<code>{r['from']}</code> → <code>{r['to']}</code>), {impacted_hi} asar me hain. "
-                    f"Test updated: <strong>{diff.get('test_files_changed', 0)}</strong>."
-                ),
-                "en": (
-                    f"Risk is <strong>{score}</strong>. API field renamed "
-                    f"(<code>{r['from']}</code> → <code>{r['to']}</code>), impacting {impacted_en}. "
-                    f"Tests updated: <strong>{diff.get('test_files_changed', 0)}</strong>."
-                ),
-            }
+            msg = (
+                f"Risk is <strong>{score}</strong>. API field renamed "
+                f"(<code>{r['from']}</code> → <code>{r['to']}</code>), impacting {impacted_en}. "
+                f"Tests updated: <strong>{diff.get('test_files_changed', 0)}</strong>."
+            )
+            summary = {"hi": msg, "en": msg}
         else:
-            summary = {
-                "hi": f"Risk <strong>{score}</strong> hai. Contract toota hai, {impacted_hi} asar me hain, test updated: {diff.get('test_files_changed', 0)}.",
-                "en": f"Risk is <strong>{score}</strong>. Contract break impacts {impacted_en}; tests updated: {diff.get('test_files_changed', 0)}.",
-            }
+            msg = f"Risk is <strong>{score}</strong>. Contract break impacts {impacted_en}; tests updated: {diff.get('test_files_changed', 0)}."
+            summary = {"hi": msg, "en": msg}
     elif diff.get("docs_or_log_only"):
-        summary = {
-            "hi": f"Risk sirf <strong>{score}</strong> hai. Sirf docs, comments ya log wording badla hai — koi logic ya API impact nahi.",
-            "en": f"Risk is only <strong>{score}</strong>. Only docs, comments, or logs changed — no runtime or API impact.",
-        }
+        msg = f"Risk is only <strong>{score}</strong>. Only docs, comments, or logs changed — no runtime or API impact."
+        summary = {"hi": msg, "en": msg}
     elif tier == "medium":
-        summary = {
-            "hi": f"Risk <strong>{score}</strong> hai. <strong>{diff.get('logic_lines', 0)} logic lines</strong> badli hain, contract safe hai. Review aur test ke baad merge karo.",
-            "en": f"Risk is <strong>{score}</strong>. <strong>{diff.get('logic_lines', 0)} logic lines</strong> changed with contracts intact. Review and test before merging.",
-        }
+        msg = f"Risk is <strong>{score}</strong>. <strong>{diff.get('logic_lines', 0)} logic lines</strong> changed with contracts intact. Review and test before merging."
+        summary = {"hi": msg, "en": msg}
     else:
-        summary = {
-            "hi": f"Risk sirf <strong>{score}</strong> hai. Chhota aur sambhala hua change hai ({bug_fixes_60d} recent bugs).",
-            "en": f"Risk is only <strong>{score}</strong>. Small, contained change ({bug_fixes_60d} recent bugs).",
-        }
+        msg = f"Risk is only <strong>{score}</strong>. Small, contained change ({bug_fixes_60d} recent bugs)."
+        summary = {"hi": msg, "en": msg}
 
     safe_path = build_safe_path(
         contract=contract,
@@ -251,16 +213,16 @@ async def generate_ai_explanation(
         "files": [Path(f).name for f in known_files[:6]],
     }
 
-    prompt = f"""Tum ek senior engineer ho jo PR review samjha raha hai.
-Neeche di gayi report ko 2-3 line me asaan bhasha me samjhao.
-Phir ek surakshit rasta batao ki merge kaise karein bina tode.
+    prompt = f"""You are a senior software engineer summarizing a pull request risk report.
+Explain the risk in 2-3 concise, clear English sentences.
+Then suggest one practical, safe rollout strategy to merge without breaking consumers.
 
-Niyam:
-- Sirf neeche di gayi jaankari use karo. Apni taraf se koi naya number ya nayi file mat jodo.
-- Score bilkul mat badlo.
-- Safe path practical aur specific ho (jaise dual-field rollout, deprecation, canary).
-- SIRF valid JSON wapas do (no markdown fences):
-  {{"summary": {{"hi": "...", "en": "..."}}, "safe_path": {{"hi": "...", "en": "..."}}}}
+Rules:
+- Use ONLY the facts provided below. Never invent any new numbers or filenames.
+- Never change or recompute the risk score.
+- Make the rollout strategy concrete (e.g., dual-field migration, deprecation, canary rollout).
+- Return STRICT valid JSON only (no markdown fences):
+  {{"summary": {{"hi": "<same English summary>", "en": "<English summary>"}}, "safe_path": {{"hi": "<same English path>", "en": "<English path>"}}}}
 
 Report:
 {json.dumps(compact_payload, ensure_ascii=False)}"""

@@ -24,11 +24,11 @@ def format_pr_comment(report: dict[str, Any]) -> str:
     score = report.get("score", 0)
     verdict = report.get("verdict", "safe")
     verdict_label = (
-        "High Risk" if verdict == "high_risk" else ("Dhyaan do" if verdict == "caution" else "Safe")
+        "High Risk" if verdict == "high_risk" else ("Caution" if verdict == "caution" else "Low Risk")
     )
     dot = "🔴" if verdict == "high_risk" else ("🟡" if verdict == "caution" else "🟢")
 
-    raw_summary = (report.get("reasonLead") or {}).get("hi") or (report.get("reasonLead") or {}).get("en") or ""
+    raw_summary = (report.get("reasonLead") or {}).get("en") or (report.get("reasonLead") or {}).get("hi") or ""
     clean_summary = re.sub(r"<[^>]+>", "", raw_summary).strip()
 
     tests = report.get("tests") or []

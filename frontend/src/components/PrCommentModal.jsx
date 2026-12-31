@@ -2,26 +2,26 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { pick } from "../i18n";
 
-function buildMarkdown(report, lang) {
+function buildMarkdown(report) {
   const rows = report.factors
-    .map((f) => `| ${pick(f.name, lang)} | **${Math.round((f.pts / f.max) * 100)}** | ${pick(f.note, lang)} |`)
+    .map((f) => `| ${pick(f.name)} | **${f.pts} / ${f.max}** | ${pick(f.note)} |`)
     .join("\n");
-  const breaks = report.breaks
-    .map((b) => `- **${pick(b.title, lang)}** (${b.tier}): ${pick(b.desc, lang)}`)
+  const breaks = (report.breaks || [])
+    .map((b) => `- **${pick(b.title)}** (${b.tier}): ${pick(b.desc)}`)
     .join("\n");
-  const tests = report.tests
-    .map((tst) => `- [ ] \`${tst.file}\` — ${pick(tst.name, lang)}`)
+  const tests = (report.tests || [])
+    .map((tst) => `- [ ] \`${tst.file}\` — ${pick(tst.name)}`)
     .join("\n");
-  const mentions = report.reviewers.map((r) => r.handle).join(" ");
+  const mentions = (report.reviewers || []).map((r) => r.handle).join(" ");
 
   return `## BlastRadius Report — **${report.score}/100**
 
-**PR:** \`${report.repo}\` ${report.prNumber} — ${pick(report.title, lang)}
+**PR:** \`${report.repo}\` ${report.prNumber} — ${pick(report.title)}
 
-### Why
-${pick(report.reasonLead, lang).replace(/<[^>]+>/g, "")}
+### Summary
+${pick(report.reasonLead).replace(/<[^>]+>/g, "")}
 
-| Factor | Score (0–100) | Detail |
+| Factor | Score | Detail |
 | :--- | :---: | :--- |
 ${rows}
 
@@ -38,7 +38,7 @@ ${report.testCmd}
 **Suggested reviewers:** ${mentions}`;
 }
 
-export default function PrCommentModal({ open, onClose, report, t, lang, onCopy }) {
+export default function PrCommentModal({ open, onClose, report, t, onCopy }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export default function PrCommentModal({ open, onClose, report, t, lang, onCopy 
   }, [open]);
 
   if (!report) return null;
-  const md = buildMarkdown(report, lang);
+  const md = buildMarkdown(report);
 
   return (
     <dialog
@@ -93,7 +93,7 @@ export default function PrCommentModal({ open, onClose, report, t, lang, onCopy 
           </button>
           <button
             type="button"
-            onClick={() => onCopy(md, lang === "hi" ? "Markdown copy ho gaya" : "Markdown copied")}
+            onClick={() => onCopy(md, "Markdown copied")}
             className="cursor-pointer rounded-md bg-[#1d4ed8] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[#1e40af]"
           >
             {t.copyMd}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { pick } from "../i18n";
 
-export default function TestList({ report, t, lang, onCopy }) {
+export default function TestList({ report, t, onCopy }) {
   const [checked, setChecked] = useState({});
   const total = report.tests.length;
   const doneCount = report.tests.filter((tst) => checked[`${report.id || report.report_id}:${tst.id}`]).length;
@@ -40,17 +40,17 @@ export default function TestList({ report, t, lang, onCopy }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className={`block text-[13px] font-medium ${done ? "text-[#6b7280] line-through" : "text-[#111827]"}`}>
-                  {pick(tst.name, lang)}
+                  {pick(tst.name)}
                 </span>
                 <span className="mt-0.5 block text-[11.5px] text-[#6b7280]">{tst.file}</span>
                 {tst.missing && (
                   <div className="mt-1 space-y-1">
                     <span className="inline-block rounded border border-[#fecaca] bg-[#fef2f2] px-1.5 py-0.5 text-[10.5px] font-medium text-[#b91c1c]">
-                      {lang === "hi" ? "Yahan test missing hai" : "Test missing here"}
+                      {t.missingTestBadge}
                     </span>
                     {tst.manual_check && (
                       <p className="text-[11px] leading-snug text-[#6b7280]">
-                        {pick(tst.manual_check, lang)}
+                        {pick(tst.manual_check)}
                       </p>
                     )}
                   </div>
@@ -61,16 +61,15 @@ export default function TestList({ report, t, lang, onCopy }) {
         })}
       </div>
 
-      {/* All-ticked ready message */}
       {allDone && (
         <div className="mt-3 rounded-md border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-[12.5px] font-medium text-[#15803d]">
-          {lang === "hi" ? "Ab merge ke liye tayyar ho ✓" : "Ready to merge ✓"}
+          {t.allTestsDone}
         </div>
       )}
 
       <button
         type="button"
-        onClick={() => onCopy(report.testCmd, lang === "hi" ? "Test command copy ho gaya" : "Test command copied")}
+        onClick={() => onCopy(report.testCmd, "Test command copied")}
         className="mt-3.5 cursor-pointer text-[12.5px] font-medium text-[#1d4ed8] hover:text-[#1e40af]"
       >
         {t.copyCmd}

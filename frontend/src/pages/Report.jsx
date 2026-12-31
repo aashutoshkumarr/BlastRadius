@@ -7,7 +7,7 @@ import Graph from "../components/Graph";
 import Table from "../components/Table";
 import TestList from "../components/TestList";
 
-export default function Report({ report, t, lang, onOpenComment, onCopy, onReanalyze }) {
+export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }) {
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [requested, setRequested] = useState({});
   const [feedback, setFeedback] = useState(null); // "correct" | "incorrect" | null
@@ -37,7 +37,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-[#111827]">
-            {pick(report.title, lang)}
+            {pick(report.title)}
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-[#6b7280]">
             <span className="font-medium text-[#374151]">{report.repo}</span>
@@ -50,7 +50,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
               {report.base_branch || "main"}
             </span>
             <span>·</span>
-            <span>{pick(report.surfaceSummary, lang)}</span>
+            <span>{pick(report.surfaceSummary)}</span>
             {report.previous_score !== null && report.previous_score !== undefined && report.previous_score !== report.score && (
               <>
                 <span>·</span>
@@ -63,7 +63,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
               <>
                 <span>·</span>
                 <span className="rounded border border-[#e5e7eb] bg-[#f6f8fa] px-2 py-0.5 text-[11.5px] font-medium text-[#374151]">
-                  {lang === "hi" ? `Purani report (${String(report.head_sha || "").slice(0, 7)})` : `Cached (${String(report.head_sha || "").slice(0, 7)})`}
+                  Cached ({String(report.head_sha || "").slice(0, 7)})
                 </span>
               </>
             )}
@@ -73,11 +73,11 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => onCopy(shareUrl, lang === "hi" ? "Report link copy ho gaya!" : "Report link copied!")}
+            onClick={() => onCopy(shareUrl, "Report link copied")}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#d1d5db] bg-white px-3 py-1.5 text-[13px] font-medium text-[#111827] transition-colors hover:bg-[#f6f8fa]"
           >
             <Share2 className="h-3.5 w-3.5 text-[#6b7280]" />
-            {lang === "hi" ? "Share link" : "Share"}
+            {t.shareLink}
           </button>
           <button
             type="button"
@@ -85,7 +85,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#d1d5db] bg-white px-3 py-1.5 text-[13px] font-medium text-[#111827] transition-colors hover:bg-[#f6f8fa]"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[#6b7280]" />
-            {lang === "hi" ? "Dobara jaanch" : "Re-analyze"}
+            {t.reanalyze}
           </button>
           <button
             type="button"
@@ -111,21 +111,19 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
               <div className="mt-2.5 flex items-center gap-2 border-t border-[#fecaca] pt-2.5 text-[13.5px] font-medium text-[#991b1b]">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>
-                  {lang === "hi" ? "Contract Break pakda gaya: " : "Contract Break detected: "}
-                  <strong>{pick(report.contract.summary, lang)}</strong>
-                  {lang === "hi" ? " (score kam se kam 66)" : " (minimum score 66)"}
+                  Contract break detected: <strong>{pick(report.contract.summary)}</strong> (minimum score 66)
                 </span>
               </div>
             )}
           </div>
 
-          {/* 2. Wajah + Surakshit rasta */}
+          {/* 2. Summary + Recommended rollout path */}
           <section className="space-y-4">
             <div>
               <h2 className="mb-2 text-[13px] font-semibold tracking-wide text-[#6b7280] uppercase">{t.reasonHeading}</h2>
               <p
                 className="br-reason max-w-[72ch] text-[15.5px] leading-[1.65] text-[#374151]"
-                dangerouslySetInnerHTML={{ __html: pick(report.reasonLead, lang) }}
+                dangerouslySetInnerHTML={{ __html: pick(report.reasonLead) }}
               />
             </div>
 
@@ -133,7 +131,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
               <div className="rounded-[10px] border border-[#e5e7eb] bg-[#f6f8fa] px-4 py-3.5">
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold tracking-wide text-[#111827] uppercase">
-                    {lang === "hi" ? "Surakshit rasta" : "Safe rollout path"}
+                    {t.safePathHeading}
                   </span>
                   <span className="text-[11px] font-medium text-[#6b7280]">
                     {report.ai_mode === "ai" ? "AI summary" : "Rule summary"}
@@ -141,34 +139,33 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                 </div>
                 <p
                   className="br-reason text-[14px] leading-relaxed text-[#374151]"
-                  dangerouslySetInnerHTML={{ __html: pick(report.safe_path, lang) }}
+                  dangerouslySetInnerHTML={{ __html: pick(report.safe_path) }}
                 />
               </div>
             )}
           </section>
 
-          {/* 3. Asar ka naksha (pan + zoom + node details) */}
+          {/* 3. Impact map (pan + zoom + node details) */}
           {Array.isArray(report.nodes) && report.nodes.length > 0 && (
             <Graph
               report={report}
               selectedNodeId={selectedNodeId}
               setSelectedNodeId={setSelectedNodeId}
               t={t}
-              lang={lang}
             />
           )}
 
-          {/* 4. Kya toot sakta hai (sorted highest risk first) */}
+          {/* 4. What could break (sorted highest risk first) */}
           {Array.isArray(report.breaks) && report.breaks.length > 0 && (
-            <Table breaks={report.breaks} t={t} lang={lang} onSelectNode={setSelectedNodeId} />
+            <Table breaks={report.breaks} t={t} onSelectNode={setSelectedNodeId} />
           )}
 
-          {/* 5. Badli hui files list */}
+          {/* 5. Changed files list */}
           {Array.isArray(report.changed_files) && report.changed_files.length > 0 && (
             <section className="br-surface overflow-hidden">
               <div className="border-b border-[#e5e7eb] px-5 py-3.5">
                 <h2 className="text-[15px] font-semibold text-[#111827]">
-                  {lang === "hi" ? "Badli hui files" : "Changed files"}
+                  {t.changedFilesHeading}
                 </h2>
               </div>
               <ul className="divide-y divide-[#e5e7eb]">
@@ -178,7 +175,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                       <span className="truncate font-medium text-[#111827]">{f.filename}</span>
                       {f.risky && (
                         <span className="shrink-0 rounded-full border border-[#fecaca] bg-[#fef2f2] px-2 py-0.5 text-[10.5px] font-medium text-[#b91c1c]">
-                          {lang === "hi" ? "Sabse khatarnak" : "Highest risk"}
+                          {t.highestRiskBadge}
                         </span>
                       )}
                       {f.is_test && (
@@ -197,16 +194,13 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
               </ul>
             </section>
           )}
-          {/* 6. Sahi / Galat feedback bar (saved to MongoDB `past_results`) */}
+
+          {/* 6. Accuracy feedback bar (saved to `past_results`) */}
           <section className="br-surface flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <span className="text-[13.5px] font-medium text-[#374151]">
               {feedback
-                ? lang === "hi"
-                  ? "Shukriya! Tumhara jawab save ho gaya — aage score behtar karne me kaam aayega."
-                  : "Thanks! Saved to past results for future score calibration."
-                : lang === "hi"
-                  ? "Kya ye report sahi thi?"
-                  : "Was this risk report accurate?"}
+                ? "Thanks — saved to past results for future score calibration."
+                : "Was this risk report accurate?"}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -220,7 +214,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                 }}
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
-                {lang === "hi" ? "Ye sahi pakda" : "Accurate"}
+                Accurate
               </button>
               <button
                 type="button"
@@ -233,7 +227,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                 }}
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
-                {lang === "hi" ? "Ye galat hai" : "Inaccurate"}
+                Inaccurate
               </button>
             </div>
           </section>
@@ -243,7 +237,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
         <aside className="flex flex-col gap-6 lg:sticky lg:top-20">
           <RiskMeter score={report.score} tier={report.tier} label={t.riskScoreLabel} />
 
-          {/* Score kyu aaya — ALL 6 factors (including 0-pt!) with 1-line reason */}
+          {/* Score breakdown — ALL 6 factors (including 0-pt) with 1-line reason */}
           <section className="br-surface p-5">
             <h2 className="mb-4 text-[14px] font-semibold text-[#111827]">{t.scoreWhyHeading}</h2>
             <div className="flex flex-col gap-4">
@@ -253,7 +247,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                 return (
                   <div key={idx}>
                     <div className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
-                      <span className="font-medium text-[#111827]">{pick(f.name, lang)}</span>
+                      <span className="font-medium text-[#111827]">{pick(f.name)}</span>
                       <span className="tabular-nums text-[12px] font-semibold text-[#374151]">
                         {f.pts} / {f.max}
                       </span>
@@ -262,7 +256,7 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: barColor }} />
                     </div>
                     <p className="mt-1 text-[11.5px] text-[#6b7280]">
-                      {pick(f.note, lang)}
+                      {pick(f.note)}
                     </p>
                   </div>
                 );
@@ -270,14 +264,14 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
             </div>
           </section>
 
-          <TestList report={report} t={t} lang={lang} onCopy={onCopy} />
+          <TestList report={report} t={t} onCopy={onCopy} />
 
           {Array.isArray(report.reviewers) && report.reviewers.length > 0 && (
             <section className="br-surface p-5">
               <h2 className="mb-3.5 text-[14px] font-semibold text-[#111827]">{t.reviewerHeading}</h2>
               <div className="flex flex-col divide-y divide-[#e5e7eb]">
                 {report.reviewers.slice(0, 2).map((rev, idx) => (
-                  <div key={rev.handle} className={idx > 0 ? "pt-4 mt-4" : ""}>
+                  <div key={rev.handle} className={idx > 0 ? "mt-4 pt-4" : ""}>
                     <div className="flex items-start gap-3">
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#111827] text-[12.5px] font-semibold text-white">
                         {rev.initials}
@@ -286,11 +280,11 @@ export default function Report({ report, t, lang, onOpenComment, onCopy, onReana
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[14px] font-semibold text-[#111827]">{rev.name}</span>
                           {idx === 1 && (
-                            <span className="text-[11px] text-[#6b7280]">({lang === "hi" ? "backup" : "backup"})</span>
+                            <span className="text-[11px] text-[#6b7280]">({t.backupLabel})</span>
                           )}
                         </div>
                         <div className="text-[12px] text-[#6b7280]">{rev.handle}</div>
-                        <p className="mt-1 text-[12.5px] leading-snug text-[#374151]">{pick(rev.why, lang)}</p>
+                        <p className="mt-1 text-[12.5px] leading-snug text-[#374151]">{pick(rev.why)}</p>
                       </div>
                     </div>
                     <button

@@ -14,7 +14,7 @@ function InlineText({ text }) {
   );
 }
 
-export default function Graph({ report, selectedNodeId, setSelectedNodeId, t, lang }) {
+export default function Graph({ report, selectedNodeId, setSelectedNodeId, t }) {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef(null);
@@ -33,7 +33,6 @@ export default function Graph({ report, selectedNodeId, setSelectedNodeId, t, la
 
   const edgeColor = (tier) => (tier === "high" ? "#dc2626" : tier === "medium" ? "#d97706" : "#d1d5db");
 
-  // Pointer drag-to-pan handlers
   const onPointerDown = (e) => {
     if (e.target.closest("[role='button']")) return;
     dragRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
@@ -51,15 +50,10 @@ export default function Graph({ report, selectedNodeId, setSelectedNodeId, t, la
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] px-5 py-3.5">
         <div>
           <h2 className="text-[15px] font-semibold text-[#111827]">{t.mapHeading}</h2>
-          <p className="text-[12.5px] text-[#6b7280]">
-            {lang === "hi"
-              ? "Click karke details dekho · Drag karke ghumao · Zoom +/-"
-              : "Click a node for details · Drag to pan · Zoom +/-"}
-          </p>
+          <p className="text-[12.5px] text-[#6b7280]">{t.mapHint}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Minimal zoom & reset controls */}
           <div className="inline-flex items-center rounded-md border border-[#e5e7eb] bg-[#f6f8fa] p-0.5 text-[12px] text-[#374151]">
             <button
               type="button"
@@ -198,7 +192,7 @@ export default function Graph({ report, selectedNodeId, setSelectedNodeId, t, la
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-[13px] leading-relaxed text-[#374151]"><InlineText text={pick(selected.desc, lang)} /></p>
+            <p className="text-[13px] leading-relaxed text-[#374151]"><InlineText text={pick(selected.desc)} /></p>
             <div className="space-y-2 border-t border-[#e5e7eb] pt-3 text-[12px]">
               <div>
                 <span className="text-[#6b7280]">{t.inspectorFile}</span>
@@ -216,7 +210,7 @@ export default function Graph({ report, selectedNodeId, setSelectedNodeId, t, la
               </div>
               <div>
                 <span className="text-[#6b7280]">{t.inspectorImpact}</span>
-                <div className="mt-0.5 font-medium text-[#111827]">{pick(selected.impactLabel, lang)}</div>
+                <div className="mt-0.5 font-medium text-[#111827]">{pick(selected.impactLabel)}</div>
               </div>
             </div>
             <div className="mt-auto pt-1">

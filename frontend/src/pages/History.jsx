@@ -2,19 +2,19 @@ import { useEffect, useState } from "react";
 import { fetchHistory } from "../services/api";
 import { pick } from "../i18n";
 
-function timeAgo(iso, lang) {
+function timeAgo(iso) {
   if (!iso) return "";
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return lang === "hi" ? "Abhi-abhi" : "Just now";
+  if (diffSec < 60) return "Just now";
   const m = Math.floor(diffSec / 60);
-  if (m < 60) return lang === "hi" ? `${m} min pehle` : `${m}m ago`;
+  if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
-  if (h < 24) return lang === "hi" ? `${h} ghante pehle` : `${h}h ago`;
+  if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
-  return lang === "hi" ? `${d} din pehle` : `${d}d ago`;
+  return `${d}d ago`;
 }
 
-export default function History({ t, lang, onOpenReport, onOpenProof, onGoHome }) {
+export default function History({ t, onOpenReport, onOpenProof, onGoHome }) {
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -55,12 +55,11 @@ export default function History({ t, lang, onOpenReport, onOpenProof, onGoHome }
         </span>
       </div>
 
-      {/* Summary counters */}
       {reports.length > 0 && (
         <div className="mb-6 grid grid-cols-3 gap-4">
           <div className="br-surface p-4">
             <div className="tabular-nums text-[28px] font-semibold text-[#111827]">{reports.length}</div>
-            <div className="text-[12.5px] text-[#6b7280]">{lang === "hi" ? "Kul PR jaanche" : "Total analyzed"}</div>
+            <div className="text-[12.5px] text-[#6b7280]">Total analyzed</div>
           </div>
           <div className="br-surface p-4">
             <div className="tabular-nums text-[28px] font-semibold text-[#b91c1c]">{highCount}</div>
@@ -68,22 +67,20 @@ export default function History({ t, lang, onOpenReport, onOpenProof, onGoHome }
           </div>
           <div className="br-surface p-4">
             <div className="tabular-nums text-[28px] font-semibold text-[#15803d]">{safeCount}</div>
-            <div className="text-[12.5px] text-[#6b7280]">Safe</div>
+            <div className="text-[12.5px] text-[#6b7280]">Low Risk</div>
           </div>
         </div>
       )}
 
       {reports.length === 0 ? (
         <div className="br-surface flex flex-col items-center gap-4 px-6 py-14 text-center">
-          <p className="text-[15px] text-[#374151]">
-            {lang === "hi" ? "Abhi koi PR nahi jaancha, pehla jaancho." : "No PRs analyzed yet — analyze your first one."}
-          </p>
+          <p className="text-[15px] text-[#374151]">No PRs analyzed yet — run your first risk check.</p>
           <button
             type="button"
             onClick={onGoHome}
             className="cursor-pointer rounded-md bg-[#111827] px-4 py-2 text-[13.5px] font-medium text-white hover:bg-[#1f2937]"
           >
-            {lang === "hi" ? "Pehla PR jaancho" : "Analyze first PR"}
+            Analyze first PR
           </button>
         </div>
       ) : (
@@ -102,9 +99,9 @@ export default function History({ t, lang, onOpenReport, onOpenProof, onGoHome }
                     <span>·</span>
                     <span>{r.author}</span>
                     <span>·</span>
-                    <span>{timeAgo(r.saved_at, lang)}</span>
+                    <span>{timeAgo(r.saved_at)}</span>
                   </div>
-                  <div className="mt-0.5 text-[15px] font-semibold text-[#111827]">{pick(r.title, lang)}</div>
+                  <div className="mt-0.5 text-[15px] font-semibold text-[#111827]">{pick(r.title)}</div>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -119,7 +116,6 @@ export default function History({ t, lang, onOpenReport, onOpenProof, onGoHome }
         </div>
       )}
 
-      {/* Subtle internal demo-end link */}
       <div className="mt-10 text-right">
         <button
           type="button"

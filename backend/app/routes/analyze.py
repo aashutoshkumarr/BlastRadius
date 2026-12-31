@@ -101,8 +101,8 @@ async def run_analysis(payload: AnalyzeRequest, user_token: str | None = None) -
             "author": pr_meta["author"],
             "source": pr_meta["source"],
             "title": pr_meta["title"],
-            "surfaceSummary": {"hi": "0 files badli", "en": "0 files changed"},
-            "impactSummary": {"hi": "Koi asar nahi", "en": "No impact"},
+            "surfaceSummary": {"hi": "0 files changed", "en": "0 files changed"},
+            "impactSummary": {"hi": "No impact", "en": "No impact"},
             "score": 0,
             "raw_total": 0,
             "previous_score": previous_score,
@@ -112,12 +112,12 @@ async def run_analysis(payload: AnalyzeRequest, user_token: str | None = None) -
             "guardrails_applied": [],
             "factors": [],
             "reasonLead": {
-                "hi": "Is PR me koi file nahi badli — bilkul safe hai.",
-                "en": "No files were changed in this PR — completely safe.",
+                "hi": "No files were changed in this PR — safe to merge.",
+                "en": "No files were changed in this PR — safe to merge.",
             },
             "safe_path": {
-                "hi": "Kuch karne ki zarurat nahi hai.",
-                "en": "No action needed.",
+                "hi": "No action required.",
+                "en": "No action required.",
             },
             "ai_mode": "template",
             "cache_hit": False,
@@ -267,7 +267,7 @@ async def run_analysis(payload: AnalyzeRequest, user_token: str | None = None) -
             {
                 "nodeId": graph["nodes"][-1]["id"],
                 "tier": "low",
-                "title": {"hi": "Kuch nahi toot raha", "en": "Nothing at risk"},
+                "title": {"hi": "Nothing at risk", "en": "Nothing at risk"},
                 "desc": {"hi": "No breaking changes detected.", "en": "No breaking changes detected."},
             }
         ]

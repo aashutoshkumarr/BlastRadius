@@ -55,44 +55,44 @@ def _map_http_error(resp: httpx.Response, has_token: bool) -> GitHubFetchError:
     if code == 404:
         if not has_token:
             return GitHubFetchError(
-                "Ye PR nahi mila. Link check karo, ya repo band (private) hai — abhi hum sirf khule repo jaanch sakte hain.",
+                "Pull Request not found. Verify the URL, or connect GitHub if this is a private repository.",
                 status_code=404,
             )
         return GitHubFetchError(
-            "Ye PR nahi mila. Link check karo, ya repo band hai.",
+            "Pull Request not found. Please check the URL and repository access.",
             status_code=404,
         )
 
     if code == 401:
         return GitHubFetchError(
-            "GitHub token galat ya expire ho gaya hai. .env me GITHUB_TOKEN check karo.",
+            "GitHub token is invalid or expired. Verify GITHUB_TOKEN in your environment.",
             status_code=401,
         )
 
     if code == 403:
         if remaining == "0":
             return GitHubFetchError(
-                "GitHub ne thodi der ke liye roka hai, 1 minute baad try karo.",
+                "GitHub API rate limit reached. Please retry in a minute.",
                 status_code=429,
             )
         if not has_token:
             return GitHubFetchError(
-                "Ye private repo hai, abhi hum sirf khule repo jaanch sakte hain.",
+                "This appears to be a private repository. Connect GitHub to analyze private repos.",
                 status_code=403,
             )
         return GitHubFetchError(
-            "GitHub ne is repo ka access deny kar diya. Token permissions check karo.",
+            "Access denied by GitHub for this repository. Verify token permissions.",
             status_code=403,
         )
 
     if code == 429:
         return GitHubFetchError(
-            "GitHub ne thodi der ke liye roka hai, 1 minute baad try karo.",
+            "GitHub API rate limit reached. Please retry in a minute.",
             status_code=429,
         )
 
     return GitHubFetchError(
-        "GitHub se PR data nahi mil paya. Thodi der baad dobara try karo.",
+        "Unable to fetch Pull Request data from GitHub. Please try again shortly.",
         status_code=502,
     )
 
@@ -123,7 +123,7 @@ async def _get_json(
             break
 
     raise GitHubFetchError(
-        "GitHub jawab nahi de raha. Thodi der baad dobara try karo.",
+        "GitHub did not respond in time. Please try again shortly.",
         status_code=504,
     ) from last_exc
 

@@ -18,7 +18,7 @@ const BADGE_STYLE = {
   low: { bg: "#f0fdf4", border: "#bbf7d0", text: "#15803d" },
 };
 
-export default function Table({ breaks, t, lang, onSelectNode }) {
+export default function Table({ breaks, t, onSelectNode }) {
   return (
     <section className="br-surface overflow-hidden">
       <div className="border-b border-[#e5e7eb] px-5 py-3.5">
@@ -39,8 +39,8 @@ export default function Table({ breaks, t, lang, onSelectNode }) {
               const label = b.tier === "high" ? t.sevHigh : b.tier === "medium" ? t.sevMedium : t.sevLow;
               return (
                 <tr key={i} onClick={() => onSelectNode(b.nodeId)} className="cursor-pointer transition-colors hover:bg-[#f9fafb]">
-                  <td className="px-5 py-3 font-medium text-[#111827] whitespace-nowrap">{pick(b.title, lang)}</td>
-                  <td className="px-5 py-3 text-[#374151]"><InlineText text={pick(b.desc, lang)} /></td>
+                  <td className="px-5 py-3 font-medium text-[#111827] whitespace-nowrap">{pick(b.title)}</td>
+                  <td className="px-5 py-3 text-[#374151]"><InlineText text={pick(b.desc)} /></td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12px] font-medium" style={{ background: c.bg, borderColor: c.border, color: c.text }}>
                       {label}

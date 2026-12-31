@@ -37,11 +37,11 @@ def _pack(
     clamped = max(0, min(max_pts, int(pts)))
     return {
         "key": key,
-        "name": {"hi": name_hi, "en": name_en},
+        "name": {"hi": name_en, "en": name_en},
         "pts": clamped,
         "max": max_pts,
         "normalized": round((clamped / max_pts) * 100) if max_pts else 0,
-        "note": {"hi": note_hi, "en": note_en},
+        "note": {"hi": note_en, "en": note_en},
         "evidence": evidence or [],
     }
 

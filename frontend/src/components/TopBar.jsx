@@ -2,8 +2,6 @@ import { Github } from "lucide-react";
 
 export default function TopBar({
   t,
-  lang,
-  setLang,
   mode,
   view,
   setView,
@@ -58,24 +56,6 @@ export default function TopBar({
             </button>
           )}
 
-          <div className="inline-flex rounded-md border border-[#e5e7eb] bg-[#f6f8fa] p-0.5 text-[11.5px] font-medium">
-            {["hi", "en"].map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                className="cursor-pointer rounded px-2 py-0.5 uppercase transition-colors"
-                style={{
-                  background: lang === code ? "#ffffff" : "transparent",
-                  color: lang === code ? "#111827" : "#6b7280",
-                  border: lang === code ? "1px solid #e5e7eb" : "1px solid transparent",
-                }}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
-
           {authStatus?.connected && authStatus?.user ? (
             <div className="inline-flex items-center gap-2 rounded-md border border-[#d1d5db] bg-white px-2.5 py-1 text-[12.5px]">
               {authStatus.user.avatar_url && (
@@ -87,7 +67,7 @@ export default function TopBar({
                 onClick={onDisconnectGithub}
                 className="cursor-pointer text-[11.5px] font-medium text-[#b91c1c] hover:underline"
               >
-                {lang === "hi" ? "Hatao" : "Disconnect"}
+                {t.disconnectGithub}
               </button>
             </div>
           ) : (

@@ -50,7 +50,7 @@ def github_login():
     if not (GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET):
         raise HTTPException(
             status_code=503,
-            detail="GitHub OAuth abhi configure nahi hai. Public repos bina login ke chalte hain; private repo ke liye backend/.env me GITHUB_CLIENT_ID aur GITHUB_CLIENT_SECRET dalo.",
+            detail="GitHub OAuth is not configured yet. Public repositories work without sign-in; set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to enable private repos.",
         )
 
     state = issue_oauth_state()

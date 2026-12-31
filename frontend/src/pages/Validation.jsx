@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchValidation } from "../services/api";
 import { pick } from "../i18n";
 
-export default function Validation({ t, lang }) {
+export default function Validation({ t }) {
   const [threshold, setThreshold] = useState(66);
   const [data, setData] = useState(null);
   const [outcomeFilter, setOutcomeFilter] = useState("ALL");
@@ -46,17 +46,14 @@ export default function Validation({ t, lang }) {
 
   return (
     <main className="mx-auto flex max-w-[1240px] flex-col gap-7 px-5 pb-16 pt-7">
-      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e5e7eb] pb-5">
         <div>
           <p className="mb-1 text-[11px] font-semibold tracking-wider text-[#6b7280] uppercase">
-            Internal Demo Proof · 70 Train / 30 Holdout
+            Benchmark Evaluation · 70 Train / 30 Holdout
           </p>
           <h1 className="text-[24px] font-semibold tracking-tight text-[#111827]">{t.proofTitle}</h1>
           <p className="mt-1 text-[14px] text-[#6b7280]">
-            {lang === "hi"
-              ? `${data.total_prs} band JS/Python PRs — 70 pe weight check, bache 30 unseen PRs pe parkha.`
-              : `${data.total_prs} closed JS/Python PRs — tuned on 70, evaluated on 30 unseen holdout PRs.`}
+            {data.total_prs} closed JS/Python PRs — tuned on 70, evaluated on 30 unseen holdout PRs.
           </p>
         </div>
 
@@ -75,18 +72,15 @@ export default function Validation({ t, lang }) {
         </div>
       </div>
 
-      {/* The 3 Core Plain-Language Numbers */}
+      {/* The 3 Core Metrics */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="br-surface p-6">
           <div className="tabular-nums text-[40px] font-semibold tracking-tight text-[#111827]">
             {metrics.catch_rate_pct}%
           </div>
-          <div className="mt-1 text-[14px] font-semibold text-[#111827]">
-            {lang === "hi" ? "Khatra pakda kitni baar" : "Danger catch rate"}
-          </div>
+          <div className="mt-1 text-[14px] font-semibold text-[#111827]">Danger catch rate (recall)</div>
           <p className="mt-1 text-[12.5px] text-[#6b7280]">
-            {cm.tp} / {data.total_actual_bugs}{" "}
-            {lang === "hi" ? "bure anjaam wale PR pehle pakde" : "bad-outcome PRs flagged early"}
+            {cm.tp} / {data.total_actual_bugs} bad-outcome PRs flagged early
           </p>
           <div className="mt-3 border-t border-[#e5e7eb] pt-2 text-[11.5px] text-[#6b7280]">
             Train (70): <strong className="text-[#111827]">{splitEval.train.metrics.catch_rate_pct}%</strong> ·
@@ -98,12 +92,9 @@ export default function Validation({ t, lang }) {
           <div className="tabular-nums text-[40px] font-semibold tracking-tight text-[#111827]">
             {metrics.false_alarm_rate_pct}%
           </div>
-          <div className="mt-1 text-[14px] font-semibold text-[#111827]">
-            {lang === "hi" ? "Bina wajah daraya kitni baar" : "False alarm rate"}
-          </div>
+          <div className="mt-1 text-[14px] font-semibold text-[#111827]">False alarm rate</div>
           <p className="mt-1 text-[12.5px] text-[#6b7280]">
-            {cm.fp} / {cm.fp + cm.tn}{" "}
-            {lang === "hi" ? "achhe PR ko High Risk bola" : "clean PRs flagged High Risk"}
+            {cm.fp} / {cm.fp + cm.tn} clean PRs flagged High Risk
           </p>
           <div className="mt-3 border-t border-[#e5e7eb] pt-2 text-[11.5px] text-[#6b7280]">
             Train (70): <strong className="text-[#111827]">{splitEval.train.metrics.false_alarm_rate_pct}%</strong> ·
@@ -115,12 +106,9 @@ export default function Validation({ t, lang }) {
           <div className="tabular-nums text-[40px] font-semibold tracking-tight text-[#15803d]">
             {metrics.safe_reliability_pct}%
           </div>
-          <div className="mt-1 text-[14px] font-semibold text-[#111827]">
-            {lang === "hi" ? "Safe bola to sach me safe tha" : "Safe prediction reliability"}
-          </div>
+          <div className="mt-1 text-[14px] font-semibold text-[#111827]">Safe prediction reliability</div>
           <p className="mt-1 text-[12.5px] text-[#6b7280]">
-            {splitEval.train.safe_clean + splitEval.holdout.safe_clean} / {splitEval.train.safe_total + splitEval.holdout.safe_total}{" "}
-            {lang === "hi" ? "Safe PR sach me clean nikle" : "Safe-scored PRs stayed clean"}
+            {splitEval.train.safe_clean + splitEval.holdout.safe_clean} / {splitEval.train.safe_total + splitEval.holdout.safe_total} Safe-scored PRs stayed clean
           </p>
           <div className="mt-3 border-t border-[#e5e7eb] pt-2 text-[11.5px] text-[#6b7280]">
             Train (70): <strong className="text-[#111827]">{splitEval.train.metrics.safe_reliability_pct}%</strong> ·
@@ -129,12 +117,12 @@ export default function Validation({ t, lang }) {
         </div>
       </div>
 
-      {/* Wins vs Honest Mistakes (Showing mistakes builds trust!) */}
+      {/* Caught early vs Honest misses */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="br-surface overflow-hidden">
           <div className="border-b border-[#e5e7eb] px-5 py-3.5">
             <h2 className="text-[15px] font-semibold text-[#111827]">
-              {lang === "hi" ? "Sahi pakde (Pehle High Risk bola, sach me toota)" : "Caught early (Predicted High Risk, broke post-merge)"}
+              Caught early (Predicted High Risk, broke post-merge)
             </h2>
           </div>
           <ul className="divide-y divide-[#e5e7eb]">
@@ -157,7 +145,7 @@ export default function Validation({ t, lang }) {
         <section className="br-surface overflow-hidden">
           <div className="border-b border-[#e5e7eb] px-5 py-3.5">
             <h2 className="text-[15px] font-semibold text-[#111827]">
-              {lang === "hi" ? "Jahan galti hui (Imaandari se)" : "Honest mistakes (Where our score missed)"}
+              Known misses (Where the heuristic was wrong)
             </h2>
           </div>
           <ul className="divide-y divide-[#e5e7eb]">
@@ -166,7 +154,7 @@ export default function Validation({ t, lang }) {
                 <div className="min-w-0">
                   <div className="font-medium text-[#111827]">{m.title}</div>
                   <div className="text-[11.5px] text-[#b91c1c]">
-                    {lang === "hi" ? "Chhoot gaya (FN)" : "Missed bug (FN)"} · {m.pr_id} · {m.repo}
+                    Missed bug (FN) · {m.pr_id} · {m.repo}
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full border border-[#fecaca] bg-[#fef2f2] px-2.5 py-0.5 tabular-nums text-[12px] font-semibold text-[#b91c1c]">
@@ -179,7 +167,7 @@ export default function Validation({ t, lang }) {
                 <div className="min-w-0">
                   <div className="font-medium text-[#111827]">{f.title}</div>
                   <div className="text-[11.5px] text-[#b45309]">
-                    {lang === "hi" ? "False alarm (FP)" : "False alarm (FP)"} · {f.pr_id} · {f.repo}
+                    False alarm (FP) · {f.pr_id} · {f.repo}
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full border border-[#fde68a] bg-[#fffbeb] px-2.5 py-0.5 tabular-nums text-[12px] font-semibold text-[#b45309]">
@@ -191,18 +179,16 @@ export default function Validation({ t, lang }) {
         </section>
       </div>
 
-      {/* Tier Bug Rate + Weight Calibration Log */}
+      {/* Tier Bug Rate + Calibration Log */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="br-surface flex flex-col p-5">
-          <h2 className="mb-1 text-[15px] font-semibold text-[#111827]">
-            {lang === "hi" ? "Har tier me asli bug rate" : "Actual bug rate by tier"}
-          </h2>
+          <h2 className="mb-1 text-[15px] font-semibold text-[#111827]">Actual bug rate by risk tier</h2>
           <p className="mb-5 text-[12.5px] text-[#6b7280]">Formula: 30 / 25 / 15 / 15 / 10 / 5 + 3 guardrails</p>
           <div className="flex flex-1 flex-col justify-center gap-5">
             {tiers.map((tier) => (
               <div key={tier.tier}>
                 <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-                  <span className="font-medium text-[#111827]">{pick(tier.label, lang)}</span>
+                  <span className="font-medium text-[#111827]">{pick(tier.label)}</span>
                   <span className="tabular-nums font-medium text-[#374151]">
                     {tier.bug_rate_pct}% ({tier.bugs_found}/{tier.total_prs})
                   </span>
@@ -216,26 +202,24 @@ export default function Validation({ t, lang }) {
         </section>
 
         <section className="br-surface p-5">
-          <h2 className="mb-3 text-[15px] font-semibold text-[#111827]">
-            {lang === "hi" ? "Weight kaise theek kiye" : "How weights were calibrated"}
-          </h2>
+          <h2 className="mb-3 text-[15px] font-semibold text-[#111827]">Weight calibration log</h2>
           <div className="space-y-3">
             {tuningLog.map((item) => (
               <div key={item.step} className="rounded-lg border border-[#e5e7eb] bg-[#f6f8fa] p-3.5 text-[13px]">
                 <div className="font-semibold text-[#111827]">{item.step}</div>
-                <div className="mt-0.5 text-[#374151]">{pick(item.change, lang)}</div>
+                <div className="mt-0.5 text-[#374151]">{pick(item.change)}</div>
               </div>
             ))}
           </div>
           {limitNote && (
             <p className="mt-4 text-[12px] leading-relaxed text-[#6b7280]">
-              {pick(limitNote, lang)}
+              {pick(limitNote)}
             </p>
           )}
         </section>
       </div>
 
-      {/* Full 100-PR Table with Split Filter */}
+      {/* Full 100-PR Table */}
       <section className="br-surface overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] px-5 py-3.5">
           <h2 className="text-[15px] font-semibold text-[#111827]">

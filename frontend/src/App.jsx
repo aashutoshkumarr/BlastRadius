@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiUrl, analyzePr, fetchAuthStatus, fetchDemos, fetchHealth, fetchReportById, logoutGithub } from "./services/api";
-import { I18N } from "./i18n";
+import { COPY } from "./i18n";
 import TopBar from "./components/TopBar";
 import PrCommentModal from "./components/PrCommentModal";
 import Home from "./pages/Home";
@@ -10,7 +10,6 @@ import History from "./pages/History";
 import Validation from "./pages/Validation";
 
 export default function App() {
-  const [lang, setLang] = useState("hi");
   const [mode, setMode] = useState("home"); // "home" | "analyzing" | "workspace"
   const [view, setView] = useState("report"); // "report" | "history" | "validation"
   const [demos, setDemos] = useState([]);
@@ -22,17 +21,13 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [authStatus, setAuthStatus] = useState({ connected: false, user: null, oauth_configured: false });
 
-  const t = I18N[lang];
-
   useEffect(() => {
-    // Quietly wake sleeping free-tier backend as soon as Home loads
     fetchHealth().catch(() => {});
     fetchDemos()
       .then((res) => setDemos(res.demos || []))
       .catch(() => {});
     fetchAuthStatus().then(setAuthStatus).catch(() => {});
 
-    // Auto-open shared report link (?report=<id>)
     const params = new URLSearchParams(window.location.search);
     const sharedId = params.get("report");
     if (sharedId) {
@@ -84,7 +79,7 @@ export default function App() {
       setView("report");
       setMode("workspace");
     } catch (err) {
-      setError(err.message || "Could not analyze PR");
+      setError(err.message || "Could not analyze PR.");
       setMode("home");
     }
   };
@@ -103,9 +98,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white text-[#111827]">
       <TopBar
-        t={t}
-        lang={lang}
-        setLang={setLang}
+        t={COPY}
         mode={mode}
         view={view}
         setView={setView}
@@ -119,26 +112,23 @@ export default function App() {
             window.location.href = apiUrl("/auth/github/login");
           } else {
             showToast(
-              lang === "hi"
-                ? "Public repos bina login ke chalte hain — private repos ke liye backend/.env me GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET dalo."
-                : "Public repos work without sign-in — add GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET in backend/.env for private repos."
+              "Public repos work without sign-in. Configure GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to analyze private repos."
             );
           }
         }}
         onDisconnectGithub={async () => {
           await logoutGithub();
           setAuthStatus((prev) => ({ ...prev, connected: false, user: null }));
-          showToast(lang === "hi" ? "GitHub connection hata diya gaya." : "GitHub disconnected.");
+          showToast("GitHub disconnected.");
         }}
       />
 
-      {mode === "home" && <Home t={t} lang={lang} demos={demos} onAnalyze={(u) => runAnalyze(u, false)} error={error} />}
-      {mode === "analyzing" && <Analyzing t={t} activeStep={scanStep} targetUrl={scanUrl} />}
+      {mode === "home" && <Home t={COPY} demos={demos} onAnalyze={(u) => runAnalyze(u, false)} error={error} />}
+      {mode === "analyzing" && <Analyzing t={COPY} activeStep={scanStep} targetUrl={scanUrl} />}
       {mode === "workspace" && view === "report" && report && (
         <Report
           report={report}
-          t={t}
-          lang={lang}
+          t={COPY}
           onOpenComment={() => setMdOpen(true)}
           onCopy={handleCopy}
           onReanalyze={(u) => runAnalyze(u, true)}
@@ -146,16 +136,15 @@ export default function App() {
       )}
       {mode === "workspace" && view === "history" && (
         <History
-          t={t}
-          lang={lang}
+          t={COPY}
           onOpenReport={openSavedReport}
           onOpenProof={() => setView("validation")}
           onGoHome={() => setMode("home")}
         />
       )}
-      {mode === "workspace" && view === "validation" && <Validation t={t} lang={lang} />}
+      {mode === "workspace" && view === "validation" && <Validation t={COPY} />}
 
-      <PrCommentModal open={mdOpen} onClose={() => setMdOpen(false)} report={report} t={t} lang={lang} onCopy={handleCopy} />
+      <PrCommentModal open={mdOpen} onClose={() => setMdOpen(false)} report={report} t={COPY} onCopy={handleCopy} />
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md bg-[#111827] px-4 py-2 text-[13px] font-medium text-white">

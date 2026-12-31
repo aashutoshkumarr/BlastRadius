@@ -19,7 +19,7 @@ class FeedbackRequest(BaseModel):
 def get_report(report_id: str) -> dict[str, Any]:
     doc = mongo.get_report_by_id(report_id)
     if not doc:
-        raise HTTPException(status_code=404, detail=f"Report '{report_id}' nahi mili.")
+        raise HTTPException(status_code=404, detail=f"Report '{report_id}' not found.")
     return doc
 
 
@@ -27,7 +27,7 @@ def get_report(report_id: str) -> dict[str, Any]:
 def submit_feedback(report_id: str, payload: FeedbackRequest) -> dict[str, Any]:
     doc = mongo.get_report_by_id(report_id)
     if not doc:
-        raise HTTPException(status_code=404, detail=f"Report '{report_id}' nahi mili.")
+        raise HTTPException(status_code=404, detail=f"Report '{report_id}' not found.")
     entry = mongo.record_user_feedback(
         report_id=report_id,
         report=doc,
