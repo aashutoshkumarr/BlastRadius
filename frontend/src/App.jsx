@@ -3,6 +3,7 @@ import { apiUrl, analyzePr, fetchAuthStatus, fetchDemos, fetchHealth, fetchRepor
 import { COPY } from "./i18n";
 import TopBar from "./components/TopBar";
 import PrCommentModal from "./components/PrCommentModal";
+import SignInModal from "./components/SignInModal";
 import Home from "./pages/Home";
 import Analyzing from "./pages/Analyzing";
 import Report from "./pages/Report";
@@ -18,6 +19,7 @@ export default function App() {
   const [scanStep, setScanStep] = useState(0);
   const [error, setError] = useState("");
   const [mdOpen, setMdOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [authStatus, setAuthStatus] = useState({ connected: false, user: null, oauth_configured: false });
 
@@ -113,15 +115,8 @@ export default function App() {
           setError("");
           setMode("home");
         }}
-        onConnectGithub={() => {
-          if (authStatus.oauth_configured) {
-            window.location.href = apiUrl("/auth/github/login");
-          } else {
-            showToast(
-              "Public repos work without sign-in. Configure GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to analyze private repos."
-            );
-          }
-        }}
+        onOpenSignIn={() => setSignInOpen(true)}
+        onConnectGithub={() => setSignInOpen(true)}
         onDisconnectGithub={async () => {
           await logoutGithub();
           setAuthStatus((prev) => ({ ...prev, connected: false, user: null }));
@@ -151,6 +146,21 @@ export default function App() {
       {mode === "workspace" && view === "validation" && <Validation t={COPY} />}
 
       <PrCommentModal open={mdOpen} onClose={() => setMdOpen(false)} report={report} t={COPY} onCopy={handleCopy} />
+
+      <SignInModal
+        open={signInOpen}
+        onClose={() => setSignInOpen(false)}
+        isDark={mode === "home"}
+        authStatus={authStatus}
+        onGithubOAuth={() => {
+          if (authStatus.oauth_configured) {
+            window.location.href = apiUrl("/auth/github/login");
+          } else {
+            setSignInOpen(false);
+            showToast("Public repos work without sign-in. Configure GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET to enable GitHub OAuth.");
+          }
+        }}
+      />
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-md bg-[#111827] px-4 py-2 text-[13px] font-medium text-white">

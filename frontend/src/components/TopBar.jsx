@@ -7,6 +7,7 @@ export default function TopBar({
   setView,
   onGoHome,
   authStatus,
+  onOpenSignIn,
   onConnectGithub,
   onDisconnectGithub,
 }) {
@@ -96,19 +97,31 @@ export default function TopBar({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={onConnectGithub}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors"
-              style={{
-                borderColor: isDark ? "rgba(148, 163, 184, 0.24)" : "#d1d5db",
-                background: isDark ? "rgba(15, 23, 42, 0.68)" : "#ffffff",
-                color: isDark ? "#f1f5f9" : "#111827",
-              }}
-            >
-              <Github className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.connectGithub}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                className="cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors"
+                style={{
+                  color: isDark ? "#cbd5e1" : "#374151",
+                }}
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-semibold transition-colors"
+                style={{
+                  borderColor: isDark ? "rgba(255, 255, 255, 0.22)" : "#111827",
+                  background: isDark ? "#f8fafc" : "#111827",
+                  color: isDark ? "#090d16" : "#ffffff",
+                }}
+              >
+                <Github className="h-3.5 w-3.5" />
+                <span>Sign in</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
