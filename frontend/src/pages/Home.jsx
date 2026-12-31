@@ -13,6 +13,14 @@ import {
 } from "lucide-react";
 import { pick } from "../i18n";
 import { useCountUp, useInView, useScrollProgress } from "../hooks/useScrollEffects";
+import {
+  FaqSection,
+  HowItWorksSection,
+  TrustSection,
+  WhatDetectsSection,
+  WhoIsItForSection,
+  WhyBlastRadiusSection,
+} from "../components/HomeSections";
 
 const PR_URL_RE = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+\/?$/i;
 
@@ -725,8 +733,18 @@ export default function Home({ t, demos, onAnalyze, error }) {
       {/* ── COUNT-UP BENCHMARK STRIP ────────────────────────────────── */}
       <BenchmarkStats />
 
-      {/* ── SCROLL-REVEAL: 6-FACTOR WEIGHT ENGINE ───────────────────── */}
-      <section ref={weightsRef} className="relative mx-auto max-w-[1160px] px-5 py-20">
+      {/* ── 3. WHY BLASTRADIUS? ─────────────────────────────────────── */}
+      <div id="why">
+        <WhyBlastRadiusSection />
+      </div>
+
+      {/* ── 4. WHAT BLASTRADIUS DETECTS ─────────────────────────────── */}
+      <div id="detects">
+        <WhatDetectsSection />
+      </div>
+
+      {/* ── 5. TRANSPARENT SCORING ENGINE ───────────────────────────── */}
+      <section id="scoring" ref={weightsRef} className="relative mx-auto max-w-[1160px] px-5 py-20">
         <div className={`br-reveal mb-10 flex flex-wrap items-end justify-between gap-4 ${weightsInView ? "is-visible" : ""}`}>
           <div>
             <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
@@ -817,8 +835,13 @@ export default function Home({ t, demos, onAnalyze, error }) {
         </div>
       </section>
 
-      {/* ── SCROLL-REVEAL: 3-STEP PIPELINE ──────────────────────────── */}
-      <section ref={stepsRef} className="relative mx-auto max-w-[1160px] px-5 pb-20">
+      {/* ── 6. HOW IT WORKS (4-STEP USER JOURNEY) ───────────────────── */}
+      <div id="how-it-works">
+        <HowItWorksSection />
+      </div>
+
+      {/* ── 7. ARCHITECTURE (PYTHON ANALYSIS PIPELINE) ──────────────── */}
+      <section id="architecture" ref={stepsRef} className="relative mx-auto max-w-[1160px] px-5 pb-20">
         <div className={`br-reveal mb-8 flex flex-wrap items-end justify-between gap-4 ${stepsInView ? "is-visible" : ""}`}>
           <div>
             <p className="text-[11.5px] font-semibold tracking-wider text-sky-400 uppercase">
@@ -875,9 +898,44 @@ export default function Home({ t, demos, onAnalyze, error }) {
             );
           })}
         </div>
+
+        {/* 9-Module Pipeline Strip */}
+        <div className={`br-glass br-reveal mt-6 flex flex-wrap items-center justify-center gap-2 rounded-[12px] px-5 py-3.5 text-[11.5px] font-medium text-slate-300 ${stepsInView ? "is-visible" : ""}`}>
+          {[
+            "PR Fetcher",
+            "Diff Parser",
+            "Contract Detector",
+            "Dependency Graph",
+            "History Analyzer",
+            "Risk Engine",
+            "Test Recommender",
+            "Reviewer Finder",
+            "AI Explainer",
+          ].map((mod, idx) => (
+            <span key={mod} className="inline-flex items-center gap-2">
+              <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-slate-200">
+                {mod}
+              </span>
+              {idx < 8 && <span className="text-slate-600">→</span>}
+            </span>
+          ))}
+        </div>
       </section>
 
-      {/* ── FINAL CTA & HONEST FOOTER ───────────────────────────────── */}
+      {/* ── 8. WHO IS IT FOR? ───────────────────────────────────────── */}
+      <WhoIsItForSection />
+
+      {/* ── 9. TRUST & TRANSPARENCY ─────────────────────────────────── */}
+      <div id="trust">
+        <TrustSection />
+      </div>
+
+      {/* ── 10. FREQUENTLY ASKED QUESTIONS ──────────────────────────── */}
+      <div id="faq">
+        <FaqSection />
+      </div>
+
+      {/* ── 11. FINAL CTA & UPGRADED FOOTER ─────────────────────────── */}
       <section ref={ctaRef} className="relative mx-auto max-w-[1160px] px-5 pb-16">
         <div
           className={`br-glass br-reveal flex flex-col items-center justify-between gap-6 rounded-[18px] px-6 py-10 text-center sm:flex-row sm:px-10 sm:text-left ${ctaInView ? "is-visible" : ""}`}
@@ -889,13 +947,13 @@ export default function Home({ t, demos, onAnalyze, error }) {
           <div>
             <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sky-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Try it in one click
+              Try BlastRadius
             </div>
-            <h2 className="mt-1.5 text-[24px] font-semibold tracking-tight text-white">
-              Inspect a High Risk PR report right now.
+            <h2 className="mt-1.5 text-[24px] font-semibold tracking-tight text-white sm:text-[28px]">
+              Know what breaks before you click merge.
             </h2>
-            <p className="mt-1 text-[14px] text-slate-400">
-              Zero login needed for public GitHub repositories.
+            <p className="mt-1.5 text-[14px] text-slate-400">
+              Launch the #418 demo report instantly — zero login needed for public GitHub repositories.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -907,28 +965,63 @@ export default function Home({ t, demos, onAnalyze, error }) {
               <span>Launch #418 Demo</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
+            <a
+              href="https://github.com/aashutoshkumarr/BlastRadius"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-white/10"
+            >
+              GitHub Repository
+            </a>
           </div>
         </div>
 
-        <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-[12px] text-slate-400">
-          <div className="flex flex-wrap items-center gap-4">
+        <footer className="mt-12 border-t border-white/10 pt-8 text-[12.5px] text-slate-400">
+          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
+            <div className="max-w-[340px]">
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-white">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" stroke="#60a5fa" strokeOpacity="0.65" strokeWidth="1.75" />
+                  <circle cx="12" cy="12" r="3.2" fill="#f8fafc" />
+                </svg>
+                <span>BlastRadius</span>
+              </div>
+              <p className="mt-2 leading-relaxed text-slate-400">
+                Pre-merge pull request risk analysis powered by deterministic Python scoring and reverse dependency graphs.
+              </p>
+            </div>
+
+            <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[12.5px] text-slate-300" aria-label="Footer navigation">
+              <a href="#why" className="transition-colors hover:text-white">Why BlastRadius</a>
+              <a href="#detects" className="transition-colors hover:text-white">Detections</a>
+              <a href="#scoring" className="transition-colors hover:text-white">Scoring</a>
+              <a href="#how-it-works" className="transition-colors hover:text-white">How It Works</a>
+              <a href="#architecture" className="transition-colors hover:text-white">Architecture</a>
+              <a href="#trust" className="transition-colors hover:text-white">Trust</a>
+              <a href="#faq" className="transition-colors hover:text-white">FAQ</a>
+            </nav>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-[12px] text-slate-500">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                Public repos require zero sign-in
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-slate-400" />
+                JS/TS &amp; Python supported
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Activity className="h-3.5 w-3.5 text-sky-400" />
+                PR URL + commit SHA caching
+              </span>
+            </div>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Public repos require zero sign-in
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-slate-400" />
-              JS/TS &amp; Python supported
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-sky-400" />
-              PR URL + commit SHA caching
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Benchmark metrics: seeded 100-PR JS/Python cohort (70/30 split)
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-slate-500">
-            <ShieldAlert className="h-3.5 w-3.5" />
-            Benchmark metrics: seeded 100-PR JS/Python cohort (70/30 split)
-          </span>
         </footer>
       </section>
     </main>
