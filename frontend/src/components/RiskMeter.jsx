@@ -15,7 +15,7 @@ function semiArc(startDeg, endDeg) {
   return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${R} ${R} 0 0 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
 }
 
-export default function RiskMeter({ score, tier, label }) {
+export default function RiskMeter({ score, tier, label, previousScore }) {
   const [shown, setShown] = useState(score);
 
   useEffect(() => {
@@ -61,6 +61,12 @@ export default function RiskMeter({ score, tier, label }) {
   const clamped = Math.max(0, Math.min(100, shown));
   const arcOffset = arcLen * (1 - clamped / 100);
 
+  const hasDelta =
+    previousScore !== null &&
+    previousScore !== undefined &&
+    Number(previousScore) !== Number(score);
+  const delta = hasDelta ? Number(score) - Number(previousScore) : 0;
+
   return (
     <div className="br-glass flex flex-col items-center rounded-[14px] px-6 pb-6 pt-7 text-center">
       <svg viewBox="0 0 260 148" className="w-full max-w-[260px]" role="img" aria-label={`Risk Score ${score} out of 100`}>
@@ -92,6 +98,22 @@ export default function RiskMeter({ score, tier, label }) {
           {badgeText}
         </span>
       </div>
+
+      {hasDelta && (
+        <div
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-semibold tabular-nums"
+          style={{
+            borderColor: delta < 0 ? "rgba(34,197,94,0.35)" : "rgba(239,68,68,0.35)",
+            background: delta < 0 ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)",
+            color: delta < 0 ? "#86efac" : "#fca5a5",
+          }}
+        >
+          <span>Score delta:</span>
+          <span>
+            {previousScore} → {score} ({delta > 0 ? `+${delta} riskier` : `${delta} safer`})
+          </span>
+        </div>
+      )}
     </div>
   );
 }

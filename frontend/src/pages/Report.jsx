@@ -3,8 +3,11 @@ import {
   Activity,
   AlertCircle,
   Bug,
+  ExternalLink,
   FileCode2,
+  FileWarning,
   GitBranch,
+  History as HistoryIcon,
   MessageSquare,
   Network,
   RefreshCw,
@@ -200,22 +203,11 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
                 </p>
               </div>
               {hasContractAlert && (
-                <div
-                  id="sec-contract"
-                  className="mt-3 flex scroll-mt-20 items-center gap-2 border-t border-rose-500/25 pt-3 text-[13.5px] font-medium text-rose-200"
-                >
+                <div className="mt-3 flex items-center gap-2 border-t border-rose-500/25 pt-3 text-[13.5px] font-medium text-rose-200">
                   <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
                   <span>
                     Contract break detected: <strong>{pick(report.contract.summary)}</strong> (minimum score 66)
                   </span>
-                </div>
-              )}
-              {!hasContractAlert && (
-                <div
-                  id="sec-contract"
-                  className="mt-3 flex scroll-mt-20 items-center gap-2 border-t border-white/10 pt-3 text-[13px] text-emerald-300"
-                >
-                  <span>No public API, export, or schema contract break detected.</span>
                 </div>
               )}
             </div>
@@ -250,6 +242,96 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
               )}
             </section>
 
+            {/* 2b. Contract & Line-Level Evidence Proof */}
+            <section id="sec-contract" className="br-glass scroll-mt-20 overflow-hidden rounded-[14px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <FileWarning className="h-4 w-4" style={{ color: hasContractAlert ? "#fca5a5" : "#86efac" }} />
+                  <h2 className="text-[15px] font-semibold text-white">Contract Evidence &amp; Proof</h2>
+                </div>
+                {report.url && report.source !== "demo" && (
+                  <a
+                    href={`${report.url}/files`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-sky-400 hover:text-sky-300"
+                  >
+                    <span>Open GitHub Diff</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+
+              <div className="space-y-4 p-5">
+                {Array.isArray(report.contract?.evidence) && report.contract.evidence.length > 0 ? (
+                  <div className="space-y-3">
+                    {report.contract.evidence.slice(0, 4).map((ev, i) => (
+                      <div key={i} className="overflow-hidden rounded-lg border border-white/10 bg-[#050810]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/80 px-3.5 py-2 text-[12px]">
+                          <span className="font-mono text-slate-200">
+                            {ev.file}
+                            {ev.line ? <span className="text-sky-400">:{ev.line}</span> : null}
+                          </span>
+                          <span className="rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-rose-300 uppercase">
+                            {String(ev.kind || "break").replace(/_/g, " ")}
+                          </span>
+                        </div>
+                        <div className="font-mono text-[11.5px] leading-[1.7]">
+                          {ev.before && (
+                            <div className="overflow-x-auto bg-rose-500/12 px-3.5 py-1 text-rose-300 whitespace-pre">
+                              − {ev.before}
+                            </div>
+                          )}
+                          {ev.after && (
+                            <div className="overflow-x-auto bg-emerald-500/12 px-3.5 py-1 text-emerald-300 whitespace-pre">
+                              + {ev.after}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[13.5px] text-emerald-300">
+                    No public API rename, removed export, or breaking DB migration detected in this diff.
+                  </p>
+                )}
+
+                {Array.isArray(report.history?.recent_bug_commits) && report.history.recent_bug_commits.length > 0 && (
+                  <div className="border-t border-white/10 pt-4">
+                    <div className="mb-2.5 flex items-center gap-2 text-[12px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <HistoryIcon className="h-3.5 w-3.5 text-amber-400" />
+                      <span>Recent 60-day bug commits</span>
+                    </div>
+                    <ul className="space-y-2">
+                      {report.history.recent_bug_commits.slice(0, 4).map((c, idx) => (
+                        <li
+                          key={`${c.sha}-${idx}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/50 px-3 py-2 text-[12.5px]"
+                        >
+                          <div className="min-w-0 flex-1 truncate text-slate-200">
+                            <span className="mr-2 font-mono text-[11px] text-sky-400">
+                              {String(c.sha || "").slice(0, 7)}
+                            </span>
+                            {c.message}
+                          </div>
+                          <span
+                            className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase"
+                            style={{
+                              background: c.kind === "revert" ? "rgba(239,68,68,0.16)" : "rgba(245,158,11,0.16)",
+                              color: c.kind === "revert" ? "#fca5a5" : "#fcd34d",
+                            }}
+                          >
+                            {c.kind || "fix"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </section>
+
             {/* 3. Impact Map */}
             {Array.isArray(report.nodes) && report.nodes.length > 0 && (
               <div id="sec-map" className="scroll-mt-20">
@@ -259,6 +341,11 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
                   setSelectedNodeId={setSelectedNodeId}
                   t={t}
                 />
+                {report.graph_limitation && (
+                  <p className="mt-2 px-1 text-[11.5px] text-slate-500">
+                    Note: {pick(report.graph_limitation)}
+                  </p>
+                )}
               </div>
             )}
 
@@ -345,7 +432,12 @@ export default function Report({ report, t, onOpenComment, onCopy, onReanalyze }
 
           {/* RIGHT NARROW */}
           <aside className="flex flex-col gap-6 lg:sticky lg:top-20">
-            <RiskMeter score={report.score} tier={report.tier} label={t.riskScoreLabel} />
+            <RiskMeter
+              score={report.score}
+              tier={report.tier}
+              label={t.riskScoreLabel}
+              previousScore={report.previous_score}
+            />
 
             {/* Score breakdown — ALL 6 factors */}
             <section id="sec-breakdown" className="br-glass scroll-mt-20 rounded-[14px] p-5">

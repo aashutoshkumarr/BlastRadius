@@ -121,7 +121,7 @@ def analyze_commit_list(
             "commit_count": cnt,
             "total_commits": total,
             "why": {
-                "hi": f"Is file ke pichhle {total} badlav me se {cnt} isne kiye hain.",
+                "hi": f"Made {cnt} of the last {total} changes to this file.",
                 "en": f"Made {cnt} of the last {total} changes to this file.",
             },
         }
