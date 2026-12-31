@@ -25,7 +25,7 @@ export default function RiskMeter({ score, tier, label }) {
       return;
     }
     const start = performance.now();
-    const duration = 480;
+    const duration = 560;
     let raf;
     const tick = (now) => {
       const p = Math.min(1, (now - start) / duration);
@@ -39,23 +39,59 @@ export default function RiskMeter({ score, tier, label }) {
   }, [score]);
 
   const strokeColor =
-    tier === "high" ? "#b91c1c" : tier === "medium" ? "#b45309" : "#15803d";
+    tier === "high" ? "#ef4444" : tier === "medium" ? "#f59e0b" : "#22c55e";
+  const badgeText =
+    tier === "high" ? "High Risk" : tier === "medium" ? "Caution" : "Safe to Merge";
+  const badgeColor =
+    tier === "high" ? "#fca5a5" : tier === "medium" ? "#fcd34d" : "#86efac";
+  const badgeBg =
+    tier === "high"
+      ? "rgba(239,68,68,0.14)"
+      : tier === "medium"
+        ? "rgba(245,158,11,0.14)"
+        : "rgba(34,197,94,0.14)";
+  const badgeBorder =
+    tier === "high"
+      ? "rgba(239,68,68,0.34)"
+      : tier === "medium"
+        ? "rgba(245,158,11,0.34)"
+        : "rgba(34,197,94,0.34)";
+
+  const arcLen = Math.PI * R;
   const clamped = Math.max(0, Math.min(100, shown));
-  const activeEnd = 180 + Math.max(1, (clamped / 100) * 180);
+  const arcOffset = arcLen * (1 - clamped / 100);
 
   return (
-    <div className="br-surface flex flex-col items-center px-6 pb-6 pt-7 text-center">
+    <div className="br-glass flex flex-col items-center rounded-[14px] px-6 pb-6 pt-7 text-center">
       <svg viewBox="0 0 260 148" className="w-full max-w-[260px]" role="img" aria-label={`Risk Score ${score} out of 100`}>
-        <path d={semiArc(180, 360)} fill="none" stroke="#e5e7eb" strokeWidth="16" strokeLinecap="round" />
-        <path d={semiArc(180, activeEnd)} fill="none" stroke={strokeColor} strokeWidth="16" strokeLinecap="round" />
-        <text x={CX} y="108" textAnchor="middle" fill="#111827" className="tabular-nums text-[58px] font-semibold tracking-[-0.04em]">
+        <path d={semiArc(180, 360)} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="16" strokeLinecap="round" />
+        <path
+          d={semiArc(180, 360)}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeDasharray={arcLen.toFixed(2)}
+          strokeDashoffset={arcOffset.toFixed(2)}
+          style={{ filter: `drop-shadow(0 0 12px ${strokeColor}66)` }}
+        />
+        <text x={CX} y="108" textAnchor="middle" fill="#ffffff" className="tabular-nums text-[58px] font-semibold tracking-[-0.04em]">
           {Math.round(clamped)}
         </text>
-        <text x={CX} y="132" textAnchor="middle" fill="#6b7280" className="tabular-nums text-[15px] font-medium">
+        <text x={CX} y="132" textAnchor="middle" fill="#94a3b8" className="tabular-nums text-[15px] font-medium">
           / 100
         </text>
       </svg>
-      <p className="mt-1 text-[13px] font-medium text-[#6b7280]">{label}</p>
+
+      <div className="mt-2 flex items-center gap-2">
+        <span className="text-[12.5px] font-medium text-slate-400">{label}</span>
+        <span
+          className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+          style={{ color: badgeColor, background: badgeBg, borderColor: badgeBorder }}
+        >
+          {badgeText}
+        </span>
+      </div>
     </div>
   );
 }

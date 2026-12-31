@@ -8,17 +8,14 @@ export default function TopBar({
   onGoHome,
   authStatus,
   onOpenSignIn,
-  onConnectGithub,
   onDisconnectGithub,
 }) {
-  const isDark = mode === "home";
-
   return (
     <header
       className="sticky top-0 z-40 h-14 border-b transition-colors duration-300"
       style={{
-        background: isDark ? "rgba(6, 9, 19, 0.72)" : "rgba(255, 255, 255, 0.88)",
-        borderColor: isDark ? "rgba(148, 163, 184, 0.14)" : "#e5e7eb",
+        background: "rgba(6, 9, 19, 0.78)",
+        borderColor: "rgba(148, 163, 184, 0.14)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
       }}
@@ -28,19 +25,11 @@ export default function TopBar({
           <button
             type="button"
             onClick={onGoHome}
-            className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold tracking-tight transition-colors"
-            style={{ color: isDark ? "#f8fafc" : "#111827" }}
+            className="flex cursor-pointer items-center gap-2 text-[15px] font-semibold tracking-tight text-slate-50 transition-colors"
           >
             <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" aria-hidden="true">
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                stroke={isDark ? "#60a5fa" : "currentColor"}
-                strokeOpacity={isDark ? "0.65" : "0.28"}
-                strokeWidth="1.75"
-              />
-              <circle cx="12" cy="12" r="3.2" fill={isDark ? "#f8fafc" : "currentColor"} />
+              <circle cx="12" cy="12" r="9" stroke="#60a5fa" strokeOpacity="0.65" strokeWidth="1.75" />
+              <circle cx="12" cy="12" r="3.2" fill="#f8fafc" />
             </svg>
             <span>BlastRadius</span>
           </button>
@@ -58,7 +47,10 @@ export default function TopBar({
                     type="button"
                     onClick={() => setView(item.id)}
                     className="cursor-pointer rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors"
-                    style={{ color: active ? "#111827" : "#6b7280", background: active ? "#f3f4f6" : "transparent" }}
+                    style={{
+                      color: active ? "#f8fafc" : "#94a3b8",
+                      background: active ? "rgba(255, 255, 255, 0.08)" : "transparent",
+                    }}
                   >
                     {item.label}
                   </button>
@@ -68,8 +60,8 @@ export default function TopBar({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          {mode === "home" && (
+        <div className="flex items-center gap-2.5">
+          {mode === "home" ? (
             <button
               type="button"
               onClick={() => {
@@ -81,23 +73,18 @@ export default function TopBar({
             >
               Try BlastRadius
             </button>
-          )}
-
-          {mode !== "home" && (
-            <button type="button" onClick={onGoHome} className="hidden cursor-pointer text-[13px] font-medium text-[#1d4ed8] hover:text-[#1e40af] sm:inline">
+          ) : (
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="hidden cursor-pointer rounded-md border border-sky-400/30 bg-sky-500/12 px-3 py-1.5 text-[12.5px] font-medium text-sky-300 transition-colors hover:bg-sky-500/20 hover:text-white sm:inline-flex"
+            >
               {t.backHome}
             </button>
           )}
 
           {authStatus?.connected && authStatus?.user ? (
-            <div
-              className="inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-[12.5px]"
-              style={{
-                borderColor: isDark ? "rgba(148, 163, 184, 0.24)" : "#d1d5db",
-                background: isDark ? "rgba(15, 23, 42, 0.72)" : "#ffffff",
-                color: isDark ? "#f8fafc" : "#111827",
-              }}
-            >
+            <div className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-slate-900/80 px-2.5 py-1 text-[12.5px] text-white">
               {authStatus.user.avatar_url && (
                 <img src={authStatus.user.avatar_url} alt="" className="h-5 w-5 rounded-full" />
               )}
@@ -105,7 +92,7 @@ export default function TopBar({
               <button
                 type="button"
                 onClick={onDisconnectGithub}
-                className="cursor-pointer text-[11.5px] font-medium text-[#ef4444] hover:underline"
+                className="cursor-pointer text-[11.5px] font-medium text-rose-400 hover:underline"
               >
                 {t.disconnectGithub}
               </button>
@@ -115,22 +102,14 @@ export default function TopBar({
               <button
                 type="button"
                 onClick={onOpenSignIn}
-                className="cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors"
-                style={{
-                  color: isDark ? "#cbd5e1" : "#374151",
-                }}
+                className="cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-300 transition-colors hover:text-white"
               >
                 Log in
               </button>
               <button
                 type="button"
                 onClick={onOpenSignIn}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-semibold transition-colors"
-                style={{
-                  borderColor: isDark ? "rgba(255, 255, 255, 0.22)" : "#111827",
-                  background: isDark ? "#f8fafc" : "#111827",
-                  color: isDark ? "#090d16" : "#ffffff",
-                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/20 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-slate-200"
               >
                 <Github className="h-3.5 w-3.5" />
                 <span>Sign in</span>

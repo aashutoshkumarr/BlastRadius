@@ -54,7 +54,12 @@ export default function PrCommentModal({ open, onClose, report, t, onCopy }) {
   return (
     <dialog
       ref={ref}
-      className="br-dialog"
+      className="br-dialog overflow-hidden"
+      style={{
+        background: "#0d1322",
+        borderColor: "rgba(148, 163, 184, 0.22)",
+        color: "#f8fafc",
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -66,20 +71,20 @@ export default function PrCommentModal({ open, onClose, report, t, onCopy }) {
       <div className="p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[#111827]">{t.dialogTitle}</h2>
-            <p className="text-[12.5px] text-[#6b7280]">{t.dialogSub}</p>
+            <h2 className="text-[16px] font-semibold text-white">{t.dialogTitle}</h2>
+            <p className="text-[12.5px] text-slate-400">{t.dialogSub}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.closeLabel}
-            className="grid h-8 w-8 cursor-pointer place-items-center rounded-md text-[#6b7280] hover:bg-[#f3f4f6]"
+            className="grid h-8 w-8 cursor-pointer place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <pre className="max-h-[340px] overflow-auto rounded-md border border-[#e5e7eb] bg-[#f6f8fa] p-3.5 text-[12px] leading-relaxed text-[#374151] whitespace-pre-wrap">
+        <pre className="max-h-[360px] overflow-auto rounded-lg border border-white/10 bg-[#050810] p-4 font-mono text-[12px] leading-relaxed text-slate-200 whitespace-pre-wrap">
           {md}
         </pre>
 
@@ -87,14 +92,14 @@ export default function PrCommentModal({ open, onClose, report, t, onCopy }) {
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-md border border-[#d1d5db] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#111827] hover:bg-[#f6f8fa]"
+            className="cursor-pointer rounded-lg border border-white/15 bg-white/5 px-3.5 py-1.5 text-[13px] font-medium text-slate-200 hover:bg-white/10"
           >
             {t.closeLabel}
           </button>
           <button
             type="button"
             onClick={() => onCopy(md, "Markdown copied")}
-            className="cursor-pointer rounded-md bg-[#1d4ed8] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[#1e40af]"
+            className="cursor-pointer rounded-lg bg-gradient-to-r from-blue-500 to-sky-500 px-3.5 py-1.5 text-[13px] font-semibold text-white hover:brightness-110"
           >
             {t.copyMd}
           </button>

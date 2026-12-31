@@ -98,13 +98,7 @@ export default function App() {
   };
 
   return (
-    <div
-      className="min-h-screen transition-colors duration-300"
-      style={{
-        background: mode === "home" ? "#060913" : "#f4f6fa",
-        color: mode === "home" ? "#f8fafc" : "#111827",
-      }}
-    >
+    <div className="min-h-screen bg-[#060913] text-slate-100">
       <TopBar
         t={COPY}
         mode={mode}
@@ -150,7 +144,7 @@ export default function App() {
       <SignInModal
         open={signInOpen}
         onClose={() => setSignInOpen(false)}
-        isDark={mode === "home"}
+        isDark={true}
         authStatus={authStatus}
         onGithubOAuth={() => {
           if (authStatus.oauth_configured) {
