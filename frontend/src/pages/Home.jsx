@@ -245,12 +245,9 @@ export default function Home({ t, demos, onAnalyze, error }) {
   const previewScale = (1 - tiltFactor * 0.032).toFixed(3);
   const orbShiftY = Math.min(220, scrollY * 0.28);
 
-  // Gauge arc math (180° semicircle)
-  const gaugeDeg = 180 + (scenario.score / 100) * 180;
-  const gRad = (gaugeDeg * Math.PI) / 180;
-  const gx = 90 + 68 * Math.cos(gRad);
-  const gy = 92 + 68 * Math.sin(gRad);
-  const largeArc = 0;
+  // Semicircle arc length (r = 68 -> pi * 68 = 213.63) for silky-smooth strokeDashoffset animation
+  const arcLen = Math.PI * 68;
+  const arcOffset = arcLen * (1 - scenario.score / 100);
 
   return (
     <main className="br-dark-stage relative min-h-screen overflow-x-clip text-slate-100">
@@ -341,7 +338,7 @@ export default function Home({ t, demos, onAnalyze, error }) {
         )}
 
         {/* 3 Glass Example PR Cards */}
-        <div className="br-fade-up br-delay-3 mt-7 grid w-full max-w-[820px] grid-cols-1 gap-3 text-left sm:grid-cols-3">
+        <div className="br-fade-up br-delay-3 mt-7 grid w-full max-w-[880px] grid-cols-1 gap-3 text-left sm:grid-cols-3">
           {examples.map((ex, i) => {
             const st = TIER_STYLE[ex.tier] || TIER_STYLE.low;
             const isActive = activeIdx === i;
@@ -651,12 +648,17 @@ export default function Home({ t, demos, onAnalyze, error }) {
                   <svg viewBox="0 0 180 105" className="mx-auto w-full max-w-[180px]" role="img" aria-label={`${scenario.score} out of 100`}>
                     <path d="M 22 92 A 68 68 0 0 1 158 92" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="12" strokeLinecap="round" />
                     <path
-                      d={`M 22 92 A 68 68 0 ${largeArc} 1 ${gx.toFixed(1)} ${gy.toFixed(1)}`}
+                      d="M 22 92 A 68 68 0 0 1 158 92"
                       fill="none"
                       stroke={activeStyle.dot}
                       strokeWidth="12"
                       strokeLinecap="round"
-                      style={{ filter: `drop-shadow(0 0 8px ${activeStyle.dot}66)`, transition: "all 420ms cubic-bezier(0.22,1,0.36,1)" }}
+                      strokeDasharray={arcLen.toFixed(2)}
+                      strokeDashoffset={arcOffset.toFixed(2)}
+                      style={{
+                        filter: `drop-shadow(0 0 8px ${activeStyle.dot}66)`,
+                        transition: "stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1), stroke 350ms ease",
+                      }}
                     />
                     <text x="90" y="79" textAnchor="middle" fill="#ffffff" className="tabular-nums text-[40px] font-semibold tracking-tight">
                       {scenario.score}
