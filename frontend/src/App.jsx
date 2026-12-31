@@ -11,19 +11,22 @@ import {
 import { COPY } from "./i18n";
 import TopBar from "./components/TopBar";
 import Sidebar from "./components/Sidebar";
+import CommandPalette from "./components/CommandPalette";
 import PrCommentModal from "./components/PrCommentModal";
 import SignInModal from "./components/SignInModal";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
+import Compare from "./pages/Compare";
 import Analyzing from "./pages/Analyzing";
 import Report from "./pages/Report";
 import History from "./pages/History";
 import Validation from "./pages/Validation";
 import Settings from "./pages/Settings";
 
-const VALID_PAGES = new Set(["dashboard", "reports", "history", "validation", "settings"]);
+const VALID_PAGES = new Set(["dashboard", "compare", "reports", "history", "validation", "settings"]);
 const LAST_REPORT_KEY = "blastradius:last_report";
 const LAST_HISTORY_KEY = "blastradius:last_history";
+const SIDEBAR_COLLAPSED_KEY = "blastradius:sidebar_collapsed";
 
 function readRouteFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -65,11 +68,9 @@ function writeRouteToUrl({ mode, view, reportId }, replace = false) {
 
 function saveLastReport(doc) {
   try {
-    if (doc && doc.report_id) {
-      sessionStorage.setItem(LAST_REPORT_KEY, JSON.stringify(doc));
-    }
+    if (doc?.report_id) sessionStorage.setItem(LAST_REPORT_KEY, JSON.stringify(doc));
   } catch {
-    // ignore storage quota errors
+    // ignore
   }
 }
 
@@ -136,6 +137,14 @@ export default function App() {
   const [error, setError] = useState("");
   const [mdOpen, setMdOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [authStatus, setAuthStatus] = useState({ connected: false, user: null, oauth_configured: false });
@@ -159,7 +168,18 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // Initial load + restore exact report from URL on page refresh
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => {});
     refreshHistory();
@@ -182,7 +202,6 @@ export default function App() {
           setMode("workspace");
         })
         .catch(() => {
-          // Stay on cached report if available; otherwise navigate cleanly to Reports list (never flash Home unexpectedly)
           if (!cachedDoc) {
             setView("history");
             setMode("workspace");
@@ -192,7 +211,6 @@ export default function App() {
     }
   }, [refreshHistory]);
 
-  // Browser Back / Forward navigation sync
   useEffect(() => {
     const onPopState = () => {
       const route = readRouteFromUrl();
@@ -219,6 +237,18 @@ export default function App() {
     writeRouteToUrl({ mode: nextMode, view: nextView, reportId: nextReportId }, replace);
   }, []);
 
+  const toggleSidebarCollapse = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const showToast = (msg) => {
     setToast(msg);
     clearTimeout(window.__brToast);
@@ -231,6 +261,20 @@ export default function App() {
     } else {
       showToast(msg);
     }
+  };
+
+  const handleExportJson = () => {
+    if (!report) return;
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const dlUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = dlUrl;
+    a.download = `blastradius-${(report.prNumber || "report").replace("#", "pr-")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(dlUrl);
+    showToast("Report exported as JSON");
   };
 
   const runAnalyze = async (url, forceRefresh = false) => {
@@ -313,8 +357,6 @@ export default function App() {
       <TopBar
         t={COPY}
         mode={mode}
-        view={view}
-        setView={handleSidebarSelect}
         onGoHome={() => {
           setError("");
           navigate("home", "dashboard", null, false);
@@ -325,6 +367,7 @@ export default function App() {
           refreshHistory();
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
+        onOpenPalette={() => setPaletteOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
         authStatus={authStatus}
         onOpenSignIn={() => setSignInOpen(true)}
@@ -344,8 +387,12 @@ export default function App() {
           <Sidebar
             activeView="analyze"
             onSelect={handleSidebarSelect}
+            onOpenReport={openSavedReport}
+            reports={reports}
             highCount={highCount}
             totalCount={reports.length}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapse}
             openMobile={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
             storageMode={historyData?.storage}
@@ -359,8 +406,12 @@ export default function App() {
           <Sidebar
             activeView={view}
             onSelect={handleSidebarSelect}
+            onOpenReport={openSavedReport}
+            reports={reports}
             highCount={highCount}
             totalCount={reports.length}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={toggleSidebarCollapse}
             openMobile={mobileMenuOpen}
             onCloseMobile={() => setMobileMenuOpen(false)}
             storageMode={historyData?.storage}
@@ -377,6 +428,10 @@ export default function App() {
               />
             )}
 
+            {view === "compare" && (
+              <Compare reports={reports} onOpenReport={openSavedReport} />
+            )}
+
             {view === "report" && report && (
               <Report
                 report={report}
@@ -384,6 +439,7 @@ export default function App() {
                 onOpenComment={() => setMdOpen(true)}
                 onCopy={handleCopy}
                 onReanalyze={(u) => runAnalyze(u, true)}
+                onExportJson={handleExportJson}
               />
             )}
 
@@ -421,6 +477,24 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        reports={reports}
+        activeReport={report}
+        onNavigate={handleSidebarSelect}
+        onAnalyze={(u) => runAnalyze(u, false)}
+        onOpenReport={openSavedReport}
+        onCopyShare={() => {
+          if (!report) return;
+          const shareUrl = `${window.location.origin}${window.location.pathname}?report=${report.report_id}`;
+          handleCopy(shareUrl, "Report link copied");
+        }}
+        onExportJson={handleExportJson}
+        onOpenComment={() => setMdOpen(true)}
+        onReanalyze={() => report && runAnalyze(report.url, true)}
+      />
 
       <PrCommentModal open={mdOpen} onClose={() => setMdOpen(false)} report={report} t={COPY} onCopy={handleCopy} />
 
