@@ -6,7 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BACKEND_DIR / "data"
+# On serverless platforms (Vercel), only /tmp is writable when MongoDB is not configured
+DATA_DIR = Path("/tmp/blastradius_data") if os.getenv("VERCEL") else (BACKEND_DIR / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 load_dotenv(BACKEND_DIR / ".env")
@@ -35,6 +36,8 @@ GITHUB_WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET", "").strip()
 SESSION_SECRET = os.getenv("SESSION_SECRET", "").strip() or secrets.token_hex(32)
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://127.0.0.1:5174").strip().rstrip("/")
+_vercel_url = os.getenv("VERCEL_URL", "").strip()
+_vercel_origin = f"https://{_vercel_url}" if _vercel_url else ""
 
 _raw_origins = os.getenv(
     "CORS_ORIGINS",
@@ -44,5 +47,6 @@ CORS_ORIGINS = list(
     dict.fromkeys(
         [o.strip().rstrip("/") for o in _raw_origins.split(",") if o.strip()]
         + ([FRONTEND_URL] if FRONTEND_URL else [])
+        + ([_vercel_origin] if _vercel_origin else [])
     )
 )

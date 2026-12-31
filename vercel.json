@@ -1,0 +1,25 @@
+{
+  "services": {
+    "frontend": {
+      "root": "frontend",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    },
+    "backend": {
+      "root": "backend",
+      "entrypoint": "app.main:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/health", "destination": { "service": "backend" } },
+    { "source": "/demos", "destination": { "service": "backend" } },
+    { "source": "/analyze", "destination": { "service": "backend" } },
+    { "source": "/history", "destination": { "service": "backend" } },
+    { "source": "/validation", "destination": { "service": "backend" } },
+    { "source": "/report/(.*)", "destination": { "service": "backend" } },
+    { "source": "/auth/(.*)", "destination": { "service": "backend" } },
+    { "source": "/webhook/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}
