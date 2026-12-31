@@ -97,10 +97,10 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300"
+      className="min-h-screen transition-colors duration-200"
       style={{
-        background: mode === "home" ? "#060913" : "#f4f6fa",
-        color: mode === "home" ? "#f8fafc" : "#111827",
+        background: mode === "home" ? "#09090b" : "#f8f9fb",
+        color: mode === "home" ? "#fafafa" : "#09090b",
       }}
     >
       <TopBar
@@ -129,7 +129,14 @@ export default function App() {
         }}
       />
 
-      {mode === "home" && <Home t={COPY} demos={demos} onAnalyze={(u) => runAnalyze(u, false)} error={error} />}
+      {mode === "home" && (
+        <Home
+          t={COPY}
+          onAnalyze={(u) => runAnalyze(u, false)}
+          onOpenReport={openSavedReport}
+          error={error}
+        />
+      )}
       {mode === "analyzing" && <Analyzing t={COPY} activeStep={scanStep} targetUrl={scanUrl} />}
       {mode === "workspace" && view === "report" && report && (
         <Report
